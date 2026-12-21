@@ -1,0 +1,12 @@
+{
+  "name": "VendredApp",
+  "short_name": "VendredApp",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#17111f",
+  "theme_color": "#17111f",
+  "icons": [{ "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

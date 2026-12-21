@@ -1,0 +1,62 @@
+import { createClient } from '@supabase/supabase-js';
+
+const client = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_KEY, {
+  auth: { persistSession: false, autoRefreshToken: false },
+});
+
+export type Profile = { id: string; name: string; icon: string; color: string };
+export type Place = { id: string; name: string; address: string; notes: string; owner_id: string | null };
+export type Party = {
+  id: string; day: string; starts_at: string | null; place_id: string | null; place_text: string;
+  host_id: string | null; note: string; cancelled: boolean;
+};
+export type Status = 'yes' | 'maybe' | 'no';
+export type Rsvp = { party_id: string; profile_id: string; status: Status; plus: number };
+export type Category = 'apero' | 'boissons' | 'plats' | 'desserts' | 'autre';
+export type Unit = 'personnes' | 'grammes' | 'bouteilles' | 'pieces';
+export type Item = {
+  id: string; party_id: string; category: Category; name: string; qty: number | null; unit: Unit | null;
+  price_min: number | null; price_max: number | null; profile_id: string | null;
+};
+export type Data = { profiles: Profile[]; places: Place[]; parties: Party[]; rsvps: Rsvp[]; items: Item[] };
+
+function unwrap<T>({ data, error }: { data: T; error: { message: string } | null }): T {
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+export async function load(today: string, openId: string | undefined): Promise<Data> {
+  const [profiles, places, parties] = await Promise.all([
+    client.from('profiles').select().order('name').then(unwrap),
+    client.from('places').select().order('name').then(unwrap),
+    client.from('parties').select().order('day').order('created_at').then(unwrap),
+  ]) as [Profile[], Place[], Party[]];
+  const ids = parties.filter((p) => p.day >= today || p.id === openId).map((p) => p.id);
+  const [rsvps, items] = await Promise.all([
+    client.from('rsvps').select().in('party_id', ids).then(unwrap),
+    client.from('items').select().in('party_id', ids).order('created_at').then(unwrap),
+  ]) as [Rsvp[], Item[]];
+  return { profiles, places, parties, rsvps, items };
+}
+
+type Table = 'profiles' | 'places' | 'parties' | 'items';
+
+export async function insert(table: Table, row: object): Promise<string> {
+  return (unwrap(await client.from(table).insert(row).select('id').single()) as { id: string }).id;
+}
+
+export async function update(table: Table, id: string, row: object): Promise<void> {
+  unwrap(await client.from(table).update(row).eq('id', id));
+}
+
+export async function remove(table: Table, id: string): Promise<void> {
+  unwrap(await client.from(table).delete().eq('id', id));
+}
+
+export async function answer(row: Rsvp): Promise<void> {
+  unwrap(await client.from('rsvps').upsert(row));
+}
+
+export function watch(onChange: () => void): void {
+  client.channel('tout').on('postgres_changes', { event: '*', schema: 'public' }, onChange).subscribe();
+}

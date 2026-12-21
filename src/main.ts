@@ -1,0 +1,118 @@
+import './style.css';
+import * as db from './db';
+import type { Category, Data, Status } from './db';
+import { label, today } from './dates';
+import { dayPicker, fridayPicker, itemForm, partyForm, placeForm, profileForm } from './forms';
+import { closeSheet, esc, fail, toast } from './ui';
+import * as views from './views';
+
+const ME = 'vendredapp.me';
+const app = document.querySelector<HTMLElement>('#app')!;
+let data: Data | undefined;
+let turn = 0;
+
+const route = () => location.hash.replace(/^#\/?/, '').split('/');
+const me = () => data?.profiles.find((p) => p.id === localStorage.getItem(ME));
+const openParty = () => { const [page, id] = route(); return page === 's' ? data?.parties.find((p) => p.id === id) : undefined; };
+
+async function refresh(): Promise<void> {
+  const mine = ++turn;
+  const [page, id] = route();
+  const loaded = await db.load(today(), page === 's' ? id : undefined);
+  if (mine !== turn) return;
+  data = loaded;
+  draw(loaded);
+}
+
+function draw(loaded: Data): void {
+  const user = me();
+  const [page] = route();
+  if (!user || page === 'profil') app.innerHTML = views.profiles(loaded, user);
+  else if (page === 's') {
+    const current = openParty();
+    if (!current) { location.replace('#/'); return; }
+    app.innerHTML = views.party(loaded, user, current);
+  } else if (page === 'lieux') app.innerHTML = views.places(loaded, user);
+  else if (page === 'archives') app.innerHTML = views.archives(loaded, user);
+  else app.innerHTML = views.home(loaded, user);
+}
+
+async function create(day: string): Promise<void> {
+  const id = await db.insert('parties', { day });
+  location.hash = `#/s/${id}`;
+}
+
+async function share(): Promise<void> {
+  const loaded = data!;
+  const current = openParty()!;
+  const open = loaded.items.filter((i) => i.party_id === current.id && !i.profile_id).map((i) => i.name);
+  const summary = [
+    `Soirée du ${label(current.day).toLowerCase()} : ${views.placeName(loaded, current)}`,
+    current.cancelled ? 'Soirée annulée' : `Personnes présentes : ${views.headcount(loaded, current.id)}`,
+    open.length ? `Il manque : ${open.join(', ')}` : '',
+  ].filter(Boolean).join('\n');
+  if (navigator.share) await navigator.share({ title: 'VendredApp', text: summary, url: location.href });
+  else {
+    await navigator.clipboard.writeText(`${summary}\n${location.href}`);
+    toast('Résumé copié, colle-le dans la conversation');
+  }
+}
+
+async function act(button: HTMLElement): Promise<void> {
+  const loaded = data!;
+  const { action, id, day, status, step, category } = button.dataset;
+  const user = me();
+  const current = openParty();
+  const mine = loaded.rsvps.find((r) => r.party_id === current?.id && r.profile_id === user?.id);
+  const choose = async (profile: string) => {
+    localStorage.setItem(ME, profile);
+    if (route()[0] === 'profil') location.hash = '#/';
+    await refresh();
+  };
+  switch (action) {
+    case 'choose': return choose(id!);
+    case 'add-profile': return profileForm(undefined, choose);
+    case 'edit-profile': return profileForm(user, choose);
+    case 'create': return create(day!);
+    case 'pick-friday': return fridayPicker(loaded, create);
+    case 'pick-day': return dayPicker(create);
+    case 'add-place': return placeForm(loaded, undefined, refresh);
+    case 'edit-place': return placeForm(loaded, loaded.places.find((p) => p.id === id), refresh);
+    case 'edit-party': return partyForm(loaded, current!, refresh);
+    case 'share': return share();
+    case 'answer':
+      await db.answer({ party_id: current!.id, profile_id: user!.id, status: status as Status, plus: status === 'yes' ? mine?.plus ?? 0 : 0 });
+      return refresh();
+    case 'plus':
+      await db.answer({ ...mine!, plus: Math.min(20, Math.max(0, mine!.plus + Number(step))) });
+      return refresh();
+    case 'add-item': return itemForm(loaded, current!.id, { category: category as Category, profile_id: user!.id }, refresh);
+    case 'edit-item': return itemForm(loaded, current!.id, loaded.items.find((i) => i.id === id)!, refresh);
+    case 'take':
+      await db.update('items', id!, { profile_id: user!.id });
+      return refresh();
+  }
+}
+
+app.addEventListener('click', (e) => {
+  const button = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-action]');
+  if (!button) return;
+  button.disabled = true;
+  act(button)
+    .catch((error) => { if (error.name !== 'AbortError') fail(error); })
+    .finally(() => { button.disabled = false; });
+});
+
+function broken(error: unknown): void {
+  if (data) return fail(error);
+  const message = error instanceof Error ? error.message : String(error);
+  app.innerHTML = `<p class="banner">Impossible de charger les soirées.</p><p class="empty">${esc(message)}</p>`;
+}
+
+const reload = () => { refresh().catch(broken); };
+let pending = 0;
+db.watch(() => { clearTimeout(pending); pending = window.setTimeout(reload, 250); });
+addEventListener('hashchange', () => { closeSheet(); scrollTo(0, 0); reload(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) reload(); });
+reload();
+if ('serviceWorker' in navigator && import.meta.env.PROD) navigator.serviceWorker.register('./sw.js');
