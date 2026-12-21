@@ -4,7 +4,7 @@ import './style.css';
 import * as db from './db';
 import type { Category, Data, Status } from './db';
 import { fridays, label, today } from './dates';
-import { addSheet, itemForm, partyForm, placeForm, profileForm, whereForm } from './forms';
+import { addSheet, itemForm, partyForm, placeForm, profileForm } from './forms';
 import { intro } from './intro';
 import { closeSheet, esc, fail, toast } from './ui';
 import * as views from './views';
@@ -43,7 +43,7 @@ function draw(loaded: Data): void {
 }
 
 async function create(day: string): Promise<void> {
-  const id = await db.insert('parties', { day });
+  const id = await db.insert('parties', { day, starts_at: '19:30' });
   location.hash = `#/s/${id}`;
 }
 
@@ -83,7 +83,6 @@ async function act(button: HTMLElement): Promise<void> {
     case 'add-place': return placeForm(undefined, refresh);
     case 'edit-place': return placeForm(loaded.places.find((p) => p.id === id), refresh);
     case 'edit-party': return partyForm(loaded, current!, refresh);
-    case 'where': return whereForm(loaded, current!, refresh);
     case 'share': return share();
     case 'reanswer': editing = true; draw(loaded); return;
     case 'answer':
@@ -99,12 +98,17 @@ async function act(button: HTMLElement): Promise<void> {
 }
 
 app.addEventListener('click', (e) => {
-  const button = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-action]');
+  const button = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-action]');
   if (!button) return;
   button.disabled = true;
   act(button)
     .catch((error) => { if (error.name !== 'AbortError') fail(error); })
     .finally(() => { button.disabled = false; });
+});
+
+app.addEventListener('keydown', (e) => {
+  const row = (e.target as HTMLElement).closest<HTMLElement>('li.row');
+  if (row && e.target === row && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); row.click(); }
 });
 
 function broken(error: unknown): void {

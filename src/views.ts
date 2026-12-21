@@ -66,9 +66,9 @@ export function archives(data: Data, me: Profile): string {
 }
 
 function quantity(item: Item): string {
-  if (item.qty === null) return '';
+  if (!item.qty) return '';
   const unit = item.unit ? UNIT_NAMES[item.unit] : '';
-  return item.unit === 'personnes' ? `pour ${item.qty} ${unit}` : `${item.qty} ${unit}`;
+  return (item.unit === 'personnes' ? `pour ${item.qty} ${unit}` : `${item.qty} ${unit}`).trim();
 }
 
 function price(item: Item): string {
@@ -81,14 +81,13 @@ function price(item: Item): string {
 function itemRow(data: Data, item: Item): string {
   const who = byId(data, item.profile_id);
   const cost = price(item);
-  return `<li>
-    <span class="what"><strong>${esc(item.name)}</strong>${quantity(item) ? `<small>${quantity(item)}</small>` : ''}</span>
+  return `<li class="row" data-action="edit-item" data-id="${item.id}" role="button" tabindex="0" aria-label="Modifier ${esc(item.name)}">
+    <span class="what"><strong>${esc(item.name)}</strong>${quantity(item) ? `<small>${quantity(item)}</small>` : ''}${item.note ? `<small class="note">${esc(item.note)}</small>` : ''}</span>
     <span class="side">
       ${cost ? `<span class="tag">${cost}</span>` : ''}
       ${who ? ''
         : `<button class="take" data-action="take" data-id="${item.id}">${icon('hand', 16)}Je m'en occupe</button>`}
     </span>
-    <button class="round edit" data-action="edit-item" data-id="${item.id}" aria-label="Modifier ${esc(item.name)}">${icon('edit', 16)}</button>
   </li>`;
 }
 
@@ -99,7 +98,7 @@ function fact(glyph: IconName, name: string, value: string, empty: string): stri
 }
 
 export type Tab = 'infos' | 'menu' | 'guests';
-const TABS: [Tab, string, IconName][] = [['infos', 'Infos', 'info'], ['menu', 'Menu', 'meal'], ['guests', 'Invités', 'users']];
+const TABS: [Tab, string, IconName][] = [['infos', 'Infos', 'info'], ['menu', 'Menu', 'meal'], ['guests', 'Participants', 'users']];
 
 const PIZZA = `<svg class="pizza" viewBox="0 0 120 120" width="120" height="120"><g stroke="#170f33" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M14 40 Q60 6 106 40 L60 112 Z" fill="#ffcf24"/><path d="M14 40 Q60 6 106 40" fill="none" stroke-width="12" stroke="#d98a1c"/><path d="M14 40 Q60 6 106 40" fill="none"/><circle cx="48" cy="52" r="9" fill="#ff5533"/><circle cx="72" cy="58" r="8" fill="#ff5533"/><circle cx="60" cy="82" r="7" fill="#ff5533"/></g></svg>`;
 
@@ -112,17 +111,16 @@ export function party(data: Data, me: Profile, current: Party, tab: Tab, editing
   const mine = answers.find((r) => r.profile_id === me.id);
   const items = data.items.filter((i) => i.party_id === current.id);
   const others = ANSWERS.flatMap(([status, text]): [string, string[]][] => {
-    const list = answers.filter((r) => r.status === status && r.profile_id !== me.id).flatMap((r) => {
+    const list = answers.filter((r) => r.status === status).flatMap((r) => {
       const p = byId(data, r.profile_id);
-      return p ? [`<span class="chip">${avatar(p, 26)}${esc(p.name)}</span>`] : [];
+      return p ? [`<span class="chip${p.id === me.id ? ' mine' : ''}">${avatar(p, 26)}${esc(p.name)}${p.id === me.id ? ' (moi)' : ''}</span>`] : [];
     });
-    return list.length ? [[text, list]] : [];
+    return list.length ? [[status === 'yes' ? 'Participants' : text, list]] : [];
   });
   const panels: Record<Tab, string> = {
     infos: `<section class="card ticket">
         <span class="disco">${icon('party', 40)}</span>
-        <header><h2>${esc(placeName(data, current))}</h2>
-          <button data-action="where" class="mini">${icon('house', 15)}${place || current.place_text ? 'Changer' : 'Choisir'}</button></header>
+        <header><h2>${esc(placeName(data, current))}</h2></header>
         <hr class="tear">
         <ul class="facts">
           ${fact('pin', 'Adresse', place?.address
@@ -130,18 +128,17 @@ export function party(data: Data, me: Profile, current: Party, tab: Tab, editing
             : '', 'Pas d\'adresse')}
           ${fact('clock', 'Heure', current.starts_at ? hour(current.starts_at) : '', 'Heure à préciser')}
           ${place?.notes ? fact('info', 'Infos du lieu', esc(place.notes), '') : ''}
-          ${current.note ? fact('edit', 'Petit mot', `<span class="note">${esc(current.note)}</span>`, '') : ''}
+          ${current.note ? fact('edit', 'Note', `<span class="note">${esc(current.note)}</span>`, '') : ''}
         </ul>
-        <hr class="tear">
         <div class="tools">
           <button data-action="edit-party">${icon('edit', 15)}Modifier</button>
           <button data-action="share">${icon('share', 15)}Partager</button>
         </div>
       </section>`,
-    menu: CATEGORIES.map(([key, text, glyph]) => `<section class="card menu ${key}">
+    menu: `<div class="menugrid">${CATEGORIES.map(([key, text, glyph]) => `<section class="card menu ${key}">
         <header><h4>${icon(glyph)}${text}</h4><button class="round" data-action="add-item" data-category="${key}" aria-label="Ajouter dans ${text}">${icon('plus', 18)}</button></header>
         <ul>${items.filter((i) => i.category === key).map((i) => itemRow(data, i)).join('')}</ul>
-      </section>`).join(''),
+      </section>`).join('')}</div>`,
     guests: `<section class="card guests">
         ${mine && !editing ? `<div class="me done ${mine.status}">
           ${avatar(me, 34)}<strong>${esc(me.name)}</strong>
@@ -152,7 +149,7 @@ export function party(data: Data, me: Profile, current: Party, tab: Tab, editing
           <div class="answers">${ANSWERS.map(([status, text, glyph]) =>
             `<button data-action="answer" data-status="${status}" class="${mine?.status === status ? `on ${status}` : ''}" aria-pressed="${mine?.status === status}">${icon(glyph)}${text}</button>`).join('')}</div>
         </div>`}
-        ${others.map(([text, list]) => `<p class="group"><small>${text}</small>${list.join('')}</p>`).join('') || '<small class="alone">Personne d\'autre n\'a répondu pour le moment</small>'}
+        ${others.map(([text, list]) => `<p class="group"><small>${text}</small>${list.join('')}</p>`).join('') || '<small class="alone">Personne n\'a encore répondu</small>'}
       </section>`,
   };
   return `${top(me, label(current.day), true)}
@@ -177,7 +174,7 @@ export function places(data: Data, me: Profile): string {
 }
 
 export function profiles(data: Data, me: Profile | undefined): string {
-  return `<nav class="top"><h1>Qui es-tu ?</h1></nav>
+  return `<nav class="top">${me ? `<a class="round" href="#/" aria-label="Retour">${icon('back')}</a>` : ''}<h1>Qui es-tu ?</h1></nav>
     <div class="grid">${data.profiles.map((p) => `<button class="${p.id === me?.id ? 'on' : ''}" data-action="choose" data-id="${p.id}">${avatar(p, 56)}<span>${esc(p.name)}</span></button>`).join('')}</div>
     <button class="primary" data-action="add-profile">${icon('plus')}Nouveau profil</button>
     ${me ? `<button class="ghost" data-action="edit-profile">${icon('edit')}Modifier mon profil</button>` : ''}`;

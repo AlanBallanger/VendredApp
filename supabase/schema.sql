@@ -48,10 +48,11 @@ create table public.items (
   party_id uuid not null references public.parties (id) on delete cascade,
   category text not null check (category in ('apero', 'boissons', 'plats', 'desserts', 'autre')),
   name text not null check (char_length(name) between 1 and 60),
-  qty numeric check (qty > 0),
+  qty text check (char_length(qty) <= 40),
   unit text check (unit in ('personnes', 'grammes', 'bouteilles', 'pieces')),
   price_min numeric check (price_min >= 0),
   price_max numeric check (price_max >= 0),
+  note text not null default '' check (char_length(note) <= 300),
   profile_id uuid references public.profiles (id) on delete set null,
   created_at timestamptz not null default now()
 );

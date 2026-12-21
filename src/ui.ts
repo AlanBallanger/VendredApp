@@ -28,17 +28,17 @@ type Sheet = {
   submit?: string;
   save?: (form: FormData) => Promise<void>;
   danger?: { label: string; confirm: string; run: () => Promise<void> };
+  extra?: string;
 };
 
 export const closeSheet = () => document.querySelector('dialog')?.remove();
 
-export function sheet({ title, body, submit, save, danger }: Sheet): HTMLDialogElement {
+export function sheet({ title, body, submit, save, danger, extra }: Sheet): HTMLDialogElement {
   closeSheet();
   const dialog = document.createElement('dialog');
   dialog.innerHTML = `<form><header><h2>${esc(title)}</h2><button type="button" class="round" data-close aria-label="Fermer">${icon('close')}</button></header>
     ${body}
-    ${submit ? `<button class="primary">${icon('check')}${esc(submit)}</button>` : ''}
-    ${danger ? `<button type="button" class="ghost danger" data-danger>${icon('trash')}${esc(danger.label)}</button>` : ''}</form>`;
+    <div class="actions">${extra ?? ''}${submit ? `<button class="primary">${icon('check')}${esc(submit)}</button>` : ''}${danger ? `<button type="button" class="ghost danger" data-danger>${icon('trash')}${esc(danger.label)}</button>` : ''}</div></form>`;
   document.body.append(dialog);
   const form = dialog.querySelector('form')!;
   const run = (action: () => Promise<void>) => {

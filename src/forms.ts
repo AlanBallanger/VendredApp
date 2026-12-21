@@ -7,7 +7,6 @@ import { CATEGORIES, profileFields } from './views';
 
 const text = (form: FormData, key: string) => String(form.get(key) ?? '').trim();
 const optional = (form: FormData, key: string) => text(form, key) || null;
-const amount = (form: FormData, key: string) => (text(form, key) ? Number(text(form, key)) : null);
 const people = (data: Data): [string, string][] => data.profiles.map((p) => [p.id, p.name]);
 
 export function profileForm(current: Profile | undefined, done: (id: string) => Promise<void>): void {
@@ -45,7 +44,7 @@ export function placeForm(current: Place | undefined, done: () => Promise<void>)
 function whereFields(data: Data, current: Party): string {
   const selected = current.place_id ?? (current.place_text ? 'manual' : '');
   const list: [string, string][] = [['', 'À décider'], ...data.places.map((p): [string, string] => [p.id, p.name]), ['manual', 'Autre']];
-  return `<label>Où ça se passe<select name="place">${options(list, selected)}</select></label>
+  return `<label>Lieu<select name="place">${options(list, selected)}</select></label>
       <label data-manual>Préciser le lieu<input name="place_text" maxlength="80" value="${esc(current.place_text)}"></label>`;
 }
 
@@ -63,27 +62,14 @@ function wireWhere(dialog: HTMLDialogElement): void {
   select.addEventListener('change', toggle);
 }
 
-export function whereForm(data: Data, current: Party, done: () => Promise<void>): void {
-  const dialog = sheet({
-    title: 'Où ça se passe ?',
-    body: whereFields(data, current),
-    submit: 'Valider',
-    save: async (form) => {
-      await db.update('parties', current.id, resolveWhere(form));
-      await done();
-    },
-  });
-  wireWhere(dialog);
-}
-
 export function partyForm(data: Data, current: Party, done: () => Promise<void>): void {
   const dialog = sheet({
     title: 'Modifier la soirée',
     body: `<label>Date<input type="date" name="day" required value="${current.day}"></label>
       <label>Heure<input type="time" name="starts_at" value="${current.starts_at?.slice(0, 5) ?? ''}"></label>
       ${whereFields(data, current)}
-      <label>Petit mot<textarea name="note" maxlength="300">${esc(current.note)}</textarea></label>
-      <button type="button" data-cancel>${icon(current.cancelled ? 'check' : 'close')}${current.cancelled ? 'Rétablir la soirée' : 'Annuler la soirée'}</button>`,
+      <label>Note<textarea name="note" maxlength="300">${esc(current.note)}</textarea></label>`,
+    extra: `<button type="button" data-cancel>${icon(current.cancelled ? 'check' : 'close')}${current.cancelled ? 'Rétablir la soirée' : 'Annuler la soirée'}</button>`,
     submit: 'Enregistrer',
     save: async (form) => {
       await db.update('parties', current.id, {
@@ -121,7 +107,7 @@ const UNIT_LOOK: Record<Unit, [IconName, string]> = {
 function unitPicker(category: string, selected: Unit | null | undefined): string {
   const base: Unit[] = category === 'boissons' ? ['personnes', 'bouteilles'] : ['personnes', 'grammes'];
   const list = selected && !base.includes(selected) && category !== 'boissons' && selected !== 'bouteilles' ? [...base, selected] : base;
-  const chosen = selected && list.includes(selected) ? selected : 'personnes';
+  const chosen = selected && list.includes(selected) ? selected : null;
   return list.map((unit) => `<label><input type="radio" name="unit" value="${unit}"${unit === chosen ? ' checked' : ''}><span>${icon(UNIT_LOOK[unit][0], 18)}${UNIT_LOOK[unit][1]}</span></label>`).join('');
 }
 
@@ -129,27 +115,31 @@ export function itemForm(data: Data, partyId: string, start: Partial<Item>, done
   const id = start.id;
   const dialog = sheet({
     title: id ? 'Modifier' : 'Ajouter au menu',
-    body: `<label>Quoi<input name="name" maxlength="60" required autocomplete="off" value="${esc(start.name ?? '')}"></label>
+    body: `${id
+        ? `<label>Quoi<input name="name" maxlength="60" required autocomplete="off" value="${esc(start.name ?? '')}"></label>`
+        : '<label>Quoi<textarea name="name" rows="2" required placeholder="Un produit par ligne"></textarea></label>'}
       ${id
         ? `<label>Catégorie<select name="category">${options(CATEGORIES.map(([key, name]): [string, string] => [key, name]), start.category ?? 'autre')}</select></label>
       <label>Qui s'en occupe<select name="who">${options([['', 'À prendre'], ...people(data)], start.profile_id ?? '')}</select></label>`
-        : '<label class="check"><input type="checkbox" name="open">Je ne m\'en charge pas, à prendre par quelqu\'un</label>'}
-      <label>Quantité<input type="number" name="qty" min="0" step="any" inputmode="decimal" value="${start.qty ?? ''}"></label>
-      <div class="units" data-units>${unitPicker(start.category ?? 'autre', start.unit)}</div>
-      <label>Prix<select name="price">${options(priceOptions(start), priceKey(start))}</select></label>`,
+        : `<div class="units mode"><label><input type="radio" name="mode" value="bring" checked><span>${icon('hand', 18)}J'apporte</span></label><label><input type="radio" name="mode" value="ask"><span>${icon('users', 18)}Je demande</span></label></div>`}
+      <div class="qtyrow"><label>Quantité<input name="qty" maxlength="40" autocomplete="off" value="${esc(start.qty ?? '')}"></label>
+      <div class="units" data-units>${unitPicker(start.category ?? 'autre', start.unit)}</div></div>
+      <label>Prix<select name="price">${options(priceOptions(start), priceKey(start))}</select></label>
+      <label>Note<textarea name="note" maxlength="300" rows="2">${esc(start.note ?? '')}</textarea></label>`,
     submit: id ? 'Enregistrer' : 'Ajouter',
     save: async (form) => {
       const [min, max] = text(form, 'price').split(':').map((v) => (v ? Number(v) : null));
-      const qty = amount(form, 'qty') || null;
-      if (!text(form, 'name')) throw new Error('Il manque le nom');
+      const qty = text(form, 'qty') || null;
+      const names = id ? [text(form, 'name')] : text(form, 'name').split('\n').map((n) => n.trim()).filter(Boolean);
+      if (!names.length || names.some((n) => !n || n.length > 60)) throw new Error('Il manque le nom ou il est trop long');
       const row = {
-        party_id: partyId, name: text(form, 'name'),
+        party_id: partyId,
         category: id ? text(form, 'category') : start.category,
-        profile_id: id ? optional(form, 'who') : form.has('open') ? null : start.profile_id,
-        qty, unit: qty === null ? null : text(form, 'unit'), price_min: min ?? null, price_max: max ?? null,
+        profile_id: id ? optional(form, 'who') : text(form, 'mode') === 'ask' ? null : start.profile_id,
+        qty, unit: form.has('unit') ? text(form, 'unit') : null, price_min: min ?? null, price_max: max ?? null, note: text(form, 'note'),
       };
-      if (id) await db.update('items', id, row);
-      else await db.insert('items', row);
+      if (id) await db.update('items', id, { ...row, name: names[0] });
+      else for (const name of names) await db.insert('items', { ...row, name });
       await done();
     },
     danger: id ? { label: 'Retirer du menu', confirm: `Retirer « ${start.name} » ?`, run: async () => { await db.remove('items', id); await done(); } } : undefined,
@@ -158,6 +148,12 @@ export function itemForm(data: Data, partyId: string, start: Partial<Item>, done
     const picked = dialog.querySelector<HTMLInputElement>('[name=unit]:checked')?.value as Unit | undefined;
     dialog.querySelector('[data-units]')!.innerHTML = unitPicker((e.target as HTMLSelectElement).value, picked);
   });
+  dialog.addEventListener('click', (e) => {
+    const input = e.target as HTMLInputElement;
+    if (input.name === 'unit' && input.dataset.was === '1') { input.checked = false; delete input.dataset.was; return; }
+    dialog.querySelectorAll<HTMLInputElement>('[name=unit]').forEach((r) => { r.dataset.was = r.checked ? '1' : ''; });
+  });
+  dialog.querySelectorAll<HTMLInputElement>('[name=unit]').forEach((r) => { r.dataset.was = r.checked ? '1' : ''; });
 }
 
 export function addSheet(data: Data, next: string, create: (day: string) => Promise<void>): void {

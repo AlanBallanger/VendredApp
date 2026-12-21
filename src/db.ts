@@ -15,8 +15,8 @@ export type Rsvp = { party_id: string; profile_id: string; status: Status; plus:
 export type Category = 'apero' | 'boissons' | 'plats' | 'desserts' | 'autre';
 export type Unit = 'personnes' | 'grammes' | 'bouteilles' | 'pieces';
 export type Item = {
-  id: string; party_id: string; category: Category; name: string; qty: number | null; unit: Unit | null;
-  price_min: number | null; price_max: number | null; profile_id: string | null;
+  id: string; party_id: string; category: Category; name: string; qty: string | null; unit: Unit | null;
+  price_min: number | null; price_max: number | null; profile_id: string | null; note: string;
 };
 export type Data = { profiles: Profile[]; places: Place[]; parties: Party[]; rsvps: Rsvp[]; items: Item[] };
 
