@@ -51,6 +51,7 @@ function hero(data: Data, party: Party): string {
     <h2>${label(party.day)}</h2>
     <p>${icon('pin', 18)}${party.cancelled ? 'Soirée annulée' : esc(placeName(data, party))}${party.starts_at ? ` à ${hour(party.starts_at)}` : ''}</p>
     <div class="faces">${coming.slice(0, 7).map((p) => avatar(p, 34)).join('')}<span class="total">${count(headcount(data, party.id))}</span></div>
+    <hr class="tear">
     <ul>${food || '<li>Rien de prévu à manger ou à boire</li>'}</ul>
   </a>`;
 }
@@ -87,13 +88,13 @@ function quantity(item: Item): string {
 function price(item: Item): string {
   const { price_min: min, price_max: max } = item;
   if (min !== null && max !== null) return min === max ? `${min} €` : `${min} à ${max} €`;
-  if (min !== null) return `dès ${min} €`;
+  if (min !== null) return `${min} € et plus`;
   return max !== null ? `jusqu'à ${max} €` : '';
 }
 
 function itemRow(data: Data, item: Item): string {
   const who = byId(data, item.profile_id);
-  const details = [quantity(item), price(item)].filter(Boolean).join(' · ');
+  const details = [quantity(item), price(item)].filter(Boolean).join(', ');
   return `<li>
     <button class="item" data-action="edit-item" data-id="${item.id}">
       <span><strong>${esc(item.name)}</strong>${details ? `<small>${details}</small>` : ''}</span>
@@ -120,6 +121,8 @@ export function party(data: Data, me: Profile, current: Party): string {
       ${current.starts_at ? `<p>${icon('clock', 16)}${hour(current.starts_at)}</p>` : ''}
       ${host ? `<p>${icon('crown', 16)}Hôte : ${esc(host.name)}</p>` : ''}
       ${current.note ? `<p class="note">${esc(current.note)}</p>` : ''}
+      <button data-action="where" class="${place || current.place_text || host ? '' : 'primary'}">${icon('house', 18)}${place || current.place_text || host ? 'Changer de lieu' : 'Choisir le lieu'}</button>
+      <hr class="tear">
       <div class="pair">
         <button data-action="edit-party">${icon('edit', 18)}Modifier</button>
         <button data-action="share">${icon('share', 18)}Partager</button>
@@ -127,24 +130,27 @@ export function party(data: Data, me: Profile, current: Party): string {
     </section>
 
     <h3>Qui vient <span>${count(headcount(data, current.id))}</span></h3>
-    <div class="answers">${ANSWERS.map(([status, text, glyph]) =>
-      `<button data-action="answer" data-status="${status}" class="${mine?.status === status ? `on ${status}` : ''}" aria-pressed="${mine?.status === status}">${icon(glyph)}${text}</button>`).join('')}</div>
-    ${mine?.status === 'yes' ? `<div class="stepper"><span>Je ramène du monde</span>
-      <button class="round" data-action="plus" data-step="-1" aria-label="Une personne de moins">${icon('minus', 18)}</button><b>+${mine.plus}</b>
-      <button class="round" data-action="plus" data-step="1" aria-label="Une personne de plus">${icon('plus', 18)}</button></div>` : ''}
-    ${ANSWERS.map(([status, text]) => {
+    <section class="card guests">${ANSWERS.map(([status, text]) => {
       const list = answers.filter((r) => r.status === status).flatMap((r) => {
         const p = byId(data, r.profile_id);
         return p ? [`<span class="chip">${avatar(p, 26)}${esc(p.name)}${r.plus && status === 'yes' ? ` +${r.plus}` : ''}</span>`] : [];
       });
       return list.length ? `<p class="group"><small>${text}</small>${list.join('')}</p>` : '';
-    }).join('')}
+    }).join('') || '<small>Pas encore de réponse</small>'}</section>
 
     <h3>Au menu</h3>
-    ${CATEGORIES.map(([key, text, glyph]) => `<section class="card">
+    ${CATEGORIES.map(([key, text, glyph]) => `<section class="card menu ${key}">
       <header><h4>${icon(glyph)}${text}</h4><button class="round" data-action="add-item" data-category="${key}" aria-label="Ajouter dans ${text}">${icon('plus', 18)}</button></header>
       <ul>${items.filter((i) => i.category === key).map((i) => itemRow(data, i)).join('')}</ul>
-    </section>`).join('')}`;
+    </section>`).join('')}
+
+    <div class="reply">
+      ${mine?.status === 'yes' ? `<div class="stepper"><span>Je ramène du monde</span>
+        <button class="round" data-action="plus" data-step="-1" aria-label="Une personne de moins">${icon('minus', 18)}</button><b>+${mine.plus}</b>
+        <button class="round" data-action="plus" data-step="1" aria-label="Une personne de plus">${icon('plus', 18)}</button></div>` : ''}
+      <div class="answers">${ANSWERS.map(([status, text, glyph]) =>
+        `<button data-action="answer" data-status="${status}" class="${mine?.status === status ? `on ${status}` : ''}" aria-pressed="${mine?.status === status}">${icon(glyph)}${text}</button>`).join('')}</div>
+    </div>`;
 }
 
 export function places(data: Data, me: Profile): string {

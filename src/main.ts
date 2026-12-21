@@ -1,8 +1,11 @@
+import '@fontsource/bungee/latin.css';
+import '@fontsource-variable/bricolage-grotesque';
 import './style.css';
 import * as db from './db';
 import type { Category, Data, Status } from './db';
 import { label, today } from './dates';
-import { dayPicker, fridayPicker, itemForm, partyForm, placeForm, profileForm } from './forms';
+import { dayPicker, fridayPicker, itemForm, partyForm, placeForm, profileForm, whereForm } from './forms';
+import { intro } from './intro';
 import { closeSheet, esc, fail, toast } from './ui';
 import * as views from './views';
 
@@ -76,9 +79,10 @@ async function act(button: HTMLElement): Promise<void> {
     case 'create': return create(day!);
     case 'pick-friday': return fridayPicker(loaded, create);
     case 'pick-day': return dayPicker(create);
-    case 'add-place': return placeForm(loaded, undefined, refresh);
-    case 'edit-place': return placeForm(loaded, loaded.places.find((p) => p.id === id), refresh);
+    case 'add-place': return placeForm(undefined, refresh);
+    case 'edit-place': return placeForm(loaded.places.find((p) => p.id === id), refresh);
     case 'edit-party': return partyForm(loaded, current!, refresh);
+    case 'where': return whereForm(loaded, current!, refresh);
     case 'share': return share();
     case 'answer':
       await db.answer({ party_id: current!.id, profile_id: user!.id, status: status as Status, plus: status === 'yes' ? mine?.plus ?? 0 : 0 });
@@ -115,4 +119,8 @@ db.watch(() => { clearTimeout(pending); pending = window.setTimeout(reload, 250)
 addEventListener('hashchange', () => { closeSheet(); scrollTo(0, 0); reload(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) reload(); });
 reload();
+intro(() => {
+  app.classList.add('enter');
+  setTimeout(() => app.classList.remove('enter'), 1200);
+});
 if ('serviceWorker' in navigator && import.meta.env.PROD) navigator.serviceWorker.register('./sw.js');
