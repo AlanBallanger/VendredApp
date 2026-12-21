@@ -13,7 +13,7 @@ const ME = 'vendredapp.me';
 const app = document.querySelector<HTMLElement>('#app')!;
 let data: Data | undefined;
 let turn = 0;
-let tab: views.Tab = 'menu';
+let tab: views.Tab = 'infos';
 let editing = false;
 
 const route = () => location.hash.replace(/^#\/?/, '').split('/');
@@ -120,7 +120,7 @@ function broken(error: unknown): void {
 const reload = () => { refresh().catch(broken); };
 let pending = 0;
 db.watch(() => { clearTimeout(pending); pending = window.setTimeout(reload, 250); });
-addEventListener('hashchange', () => { editing = false; closeSheet(); scrollTo(0, 0); reload(); });
+addEventListener('hashchange', () => { editing = false; tab = 'infos'; closeSheet(); scrollTo(0, 0); reload(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) reload(); });
 reload();
 intro(() => {

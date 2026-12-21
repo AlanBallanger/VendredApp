@@ -213,3 +213,8 @@ textarea { min-height: 80px; resize: vertical; }
 .fav button { flex: none; white-space: nowrap; min-height: 40px; padding: 0 12px; border: 0; background: transparent; font-weight: 750; display: inline-flex; align-items: center; gap: 6px; box-shadow: none; color: var(--ink); }
 .fav .x { padding: 0 10px; border-left: 2px solid var(--ink); background: var(--paper); }
 .keep { padding: 4px 0; }
+
+.menu li.row { position: relative; }
+.menu li.row .owner { position: absolute; top: 8px; right: 14px; line-height: 0; }
+.menugrid .menu li.row .owner { right: 10px; }
+.menu li.row[data-owned] .what { padding-right: 34px; }

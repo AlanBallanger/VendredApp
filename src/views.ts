@@ -81,7 +81,8 @@ function price(item: Item): string {
 function itemRow(data: Data, item: Item): string {
   const who = byId(data, item.profile_id);
   const cost = price(item);
-  return `<li class="row" data-action="edit-item" data-id="${item.id}" role="button" tabindex="0" aria-label="Modifier ${esc(item.name)}">
+  return `<li class="row" data-action="edit-item" data-id="${item.id}" role="button" tabindex="0" aria-label="Modifier ${esc(item.name)}"${who ? ' data-owned' : ''}>
+    ${who ? `<span class="owner" title="${esc(who.name)}">${avatar(who, 28)}</span>` : ''}
     <span class="what"><strong>${esc(item.name)}</strong>${item.note ? `<small class="note">${esc(item.note)}</small>` : ''}</span>
     <span class="side">
       ${quantity(item) ? `<span class="tag">${quantity(item)}</span>` : ''}${cost ? `<span class="tag">${cost}</span>` : ''}

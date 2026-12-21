@@ -89,7 +89,7 @@ export function intro(onEnter: () => void): void {
       <div class="ball"><i></i><i></i><i></i>${icon('party', 64)}</div>
       <h1 aria-label="VendredApp">${letters}</h1>
       <p>${countdown()}</p>
-      <button>Entrer dans la soirée</button>
+      <button>Entrez dans votre Vendrespace</button>
     </div>`;
   document.body.append(screen);
   document.body.classList.add('locked');

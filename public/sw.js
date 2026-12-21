@@ -1,4 +1,4 @@
-const CACHE = 'vendredapp-v2';
+const CACHE = 'vendredapp-v3';
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './manifest.webmanifest', './icons/icon.svg'])));
   self.skipWaiting();

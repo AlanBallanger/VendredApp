@@ -4,7 +4,7 @@ import type { Data, Item, Party, Place, Profile, Unit } from './db';
 import { label, today } from './dates';
 import { icon, type IconName } from './icons';
 import { esc, fail, options, sheet } from './ui';
-import { CATEGORIES, profileFields } from './views';
+import { profileFields } from './views';
 
 const text = (form: FormData, key: string) => String(form.get(key) ?? '').trim();
 const optional = (form: FormData, key: string) => text(form, key) || null;
@@ -125,8 +125,7 @@ export function itemForm(data: Data, partyId: string, start: Partial<Item>, done
     title: id ? 'Modifier' : 'Ajouter au menu',
     body: `${id
         ? `<label>Quoi<input name="name" maxlength="60" required autocomplete="off" value="${esc(start.name ?? '')}"></label>
-      <label>Catégorie<select name="category">${options(CATEGORIES.map(([key, name]): [string, string] => [key, name]), start.category ?? 'autre')}</select></label>
-      <label>Qui s'en occupe<select name="who">${options([['', 'À prendre'], ...people(data)], start.profile_id ?? '')}</select></label>`
+      <label>Qui l'apporte ?<select name="who">${options([['', 'Personne pour l\'instant'], ...people(data)], start.profile_id ?? '')}</select></label>`
         : `<div class="units mode"><label><input type="radio" name="mode" value="bring" checked><span>${icon('hand', 20)}J'apporte</span></label><label><input type="radio" name="mode" value="ask"><span>${icon('users', 20)}Je demande</span></label></div>
       ${classicsRow(start.category)}
       <label class="big">Quoi ?<textarea name="name" rows="2" required placeholder="Chips&#10;Olives&#10;Jus de pomme"></textarea><small class="hint">Un produit par ligne, ils seront ajoutés séparément</small></label>`}
@@ -145,7 +144,7 @@ export function itemForm(data: Data, partyId: string, start: Partial<Item>, done
       if (!names.length || names.some((n) => !n || n.length > 60)) throw new Error('Il manque le nom ou il est trop long');
       const row = {
         party_id: partyId,
-        category: id ? text(form, 'category') : start.category,
+        category: start.category,
         profile_id: id ? optional(form, 'who') : text(form, 'mode') === 'ask' ? null : start.profile_id,
         qty, unit: form.has('unit') ? text(form, 'unit') : null, price_min: min ?? null, price_max: max ?? null, note: text(form, 'note'),
       };
