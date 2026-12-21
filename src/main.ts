@@ -13,6 +13,7 @@ const ME = 'vendredapp.me';
 const app = document.querySelector<HTMLElement>('#app')!;
 let data: Data | undefined;
 let turn = 0;
+let tab: views.Tab = 'menu';
 
 const route = () => location.hash.replace(/^#\/?/, '').split('/');
 const me = () => data?.profiles.find((p) => p.id === localStorage.getItem(ME));
@@ -34,7 +35,7 @@ function draw(loaded: Data): void {
   else if (page === 's') {
     const current = openParty();
     if (!current) { location.replace('#/'); return; }
-    app.innerHTML = views.party(loaded, user, current);
+    app.innerHTML = views.party(loaded, user, current, tab);
   } else if (page === 'lieux') app.innerHTML = views.places(loaded, user);
   else if (page === 'archives') app.innerHTML = views.archives(loaded, user);
   else app.innerHTML = views.home(loaded, user);
@@ -64,6 +65,7 @@ async function share(): Promise<void> {
 async function act(button: HTMLElement): Promise<void> {
   const loaded = data!;
   const { action, id, day, status, category } = button.dataset;
+  if (action === 'tab') { tab = button.dataset.tab as views.Tab; draw(loaded); return; }
   const user = me();
   const current = openParty();
   const choose = async (profile: string) => {

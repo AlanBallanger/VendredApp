@@ -106,7 +106,15 @@ function itemRow(data: Data, item: Item): string {
 
 const ANSWERS: [Status, string, IconName][] = [['yes', 'Je viens', 'check'], ['maybe', 'Peut-être', 'maybe'], ['no', 'Pas cette fois', 'close']];
 
-export function party(data: Data, me: Profile, current: Party): string {
+export type Tab = 'infos' | 'menu' | 'guests';
+const TABS: [Tab, string, IconName][] = [['infos', 'Infos', 'info'], ['menu', 'Menu', 'meal'], ['guests', 'Invités', 'users']];
+
+const PIZZA = `<svg class="pizza" viewBox="0 0 120 120" width="120" height="120"><g stroke="#170f33" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M14 40 Q60 6 106 40 L60 112 Z" fill="#ffcf24"/><path d="M14 40 Q60 6 106 40" fill="none" stroke-width="12" stroke="#d98a1c"/><path d="M14 40 Q60 6 106 40" fill="none"/><circle cx="48" cy="52" r="9" fill="#ff5533"/><circle cx="72" cy="58" r="8" fill="#ff5533"/><circle cx="60" cy="82" r="7" fill="#ff5533"/></g></svg>`;
+
+const mug = (x: number, rotate: number) => `<g transform="translate(${x} 40) rotate(${rotate} 40 70)" stroke="#170f33" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M70 40 h18 a8 8 0 0 1 8 8 v28 a8 8 0 0 1 -8 8 h-18" fill="none" stroke-width="7"/><path d="M12 36 h58 v76 a6 6 0 0 1 -6 6 h-46 a6 6 0 0 1 -6 -6 z" fill="#ffcf24"/><path d="M12 36 h58 v18 h-58 z" fill="#fffaf0"/><circle cx="22" cy="30" r="14" fill="#fffaf0"/><circle cx="42" cy="24" r="16" fill="#fffaf0"/><circle cx="62" cy="30" r="14" fill="#fffaf0"/><path d="M26 66 v34 M44 66 v34 M60 66 v34" fill="none" stroke-width="4" stroke="#d98a1c"/></g>`;
+const BEERS = `<svg class="beers" viewBox="0 0 200 160" width="170" height="136">${mug(0, -10)}${mug(70, 8)}</svg>`;
+
+export function party(data: Data, me: Profile, current: Party, tab: Tab): string {
   const place = data.places.find((p) => p.id === current.place_id);
   const answers = data.rsvps.filter((r) => r.party_id === current.id);
   const mine = answers.find((r) => r.profile_id === me.id);
@@ -118,37 +126,42 @@ export function party(data: Data, me: Profile, current: Party): string {
     });
     return list.length ? [[text, list]] : [];
   });
+  const panels: Record<Tab, string> = {
+    infos: `<section class="card details">
+        ${current.starts_at ? `<p>${icon('clock', 18)}<span>${hour(current.starts_at)}</span></p>` : ''}
+        ${place?.notes ? `<p>${icon('house', 18)}<span>${esc(place.notes)}</span></p>` : ''}
+        ${current.note ? `<p>${icon('edit', 18)}<span class="note">${esc(current.note)}</span></p>` : ''}
+        ${current.starts_at || place?.notes || current.note ? '' : '<small>Pas encore d\'infos : ajoute l\'heure ou un petit mot avec Modifier.</small>'}
+        <div class="tools">
+          <button data-action="edit-party">${icon('edit', 15)}Modifier</button>
+          <button data-action="share">${icon('share', 15)}Partager</button>
+        </div>
+      </section>`,
+    menu: CATEGORIES.map(([key, text, glyph]) => `<section class="card menu ${key}">
+        <header><h4>${icon(glyph)}${text}</h4><button class="round" data-action="add-item" data-category="${key}" aria-label="Ajouter dans ${text}">${icon('plus', 18)}</button></header>
+        <ul>${items.filter((i) => i.category === key).map((i) => itemRow(data, i)).join('')}</ul>
+      </section>`).join(''),
+    guests: `<section class="card guests">
+        <div class="me">
+          <p class="who-am-i">${avatar(me, 34)}<strong>${esc(me.name)}</strong><small>${mine ? 'ta réponse' : 'tu viens ?'}</small></p>
+          <div class="answers">${ANSWERS.map(([status, text, glyph]) =>
+            `<button data-action="answer" data-status="${status}" class="${mine?.status === status ? `on ${status}` : ''}" aria-pressed="${mine?.status === status}">${icon(glyph)}${text}</button>`).join('')}</div>
+        </div>
+        ${others.map(([text, list]) => `<p class="group"><small>${text}</small>${list.join('')}</p>`).join('') || '<small class="alone">Personne d\'autre n\'a répondu pour le moment</small>'}
+      </section>`,
+  };
   return `${top(me, label(current.day), true)}
     ${current.cancelled ? '<p class="banner">Soirée annulée</p>' : ''}
-    <section class="card info">
-      <header><h2>${icon('pin')}${esc(placeName(data, current))}</h2>
+    <section class="card ticket">
+      <span class="disco">${icon('party', 44)}</span>
+      <header><h2>${esc(placeName(data, current))}</h2>
         <button data-action="where" class="mini">${icon('house', 15)}${place || current.place_text ? 'Changer' : 'Choisir'}</button></header>
-      ${place?.address ? `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place.address)}" target="_blank" rel="noopener">${esc(place.address)}</a>` : ''}
-      ${place?.notes ? `<p>${esc(place.notes)}</p>` : ''}
-      ${current.starts_at ? `<p>${icon('clock', 16)}${hour(current.starts_at)}</p>` : ''}
-      ${current.note ? `<p class="note">${esc(current.note)}</p>` : ''}
-      <hr class="tear">
-      <div class="tools">
-        <button data-action="edit-party">${icon('edit', 15)}Modifier</button>
-        <button data-action="share">${icon('share', 15)}Partager</button>
-      </div>
+      ${place?.address ? `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place.address)}" target="_blank" rel="noopener">${icon('pin', 18)}${esc(place.address)}</a>` : ''}
     </section>
-
-    <h3>Participants <span>${count(headcount(data, current.id))}</span></h3>
-    <section class="card guests">
-      <div class="me">
-        <p class="who-am-i">${avatar(me, 34)}<strong>${esc(me.name)}</strong><small>${mine ? 'ta réponse' : 'tu viens ?'}</small></p>
-        <div class="answers">${ANSWERS.map(([status, text, glyph]) =>
-          `<button data-action="answer" data-status="${status}" class="${mine?.status === status ? `on ${status}` : ''}" aria-pressed="${mine?.status === status}">${icon(glyph)}${text}</button>`).join('')}</div>
-      </div>
-      ${others.map(([text, list]) => `<p class="group"><small>${text}</small>${list.join('')}</p>`).join('') || '<small class="alone">Personne d\'autre n\'a répondu pour le moment</small>'}
-    </section>
-
-    <h3>Au menu</h3>
-    ${CATEGORIES.map(([key, text, glyph]) => `<section class="card menu ${key}">
-      <header><h4>${icon(glyph)}${text}</h4><button class="round" data-action="add-item" data-category="${key}" aria-label="Ajouter dans ${text}">${icon('plus', 18)}</button></header>
-      <ul>${items.filter((i) => i.category === key).map((i) => itemRow(data, i)).join('')}</ul>
-    </section>`).join('')}
+    <nav class="tabs" role="tablist">${TABS.map(([key, text, glyph]) =>
+      `<button role="tab" data-action="tab" data-tab="${key}" aria-selected="${key === tab}" class="${key === tab ? 'on' : ''}">${icon(glyph, 20)}${text}${key === 'guests' ? `<b>${headcount(data, current.id)}</b>` : ''}</button>`).join('')}</nav>
+    ${panels[tab]}
+    <div class="decor" aria-hidden="true">${PIZZA}${BEERS}</div>
 `;
 }
 
