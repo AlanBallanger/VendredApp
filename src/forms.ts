@@ -1,6 +1,6 @@
 import * as db from './db';
 import type { Data, Item, Party, Place, Profile, Unit } from './db';
-import { fridays, label, today } from './dates';
+import { label, today } from './dates';
 import { icon, type IconName } from './icons';
 import { esc, fail, options, sheet } from './ui';
 import { CATEGORIES, profileFields } from './views';
@@ -103,8 +103,8 @@ export function partyForm(data: Data, current: Party, done: () => Promise<void>)
 }
 
 const RANGES: [string, string][] = [
-  ['0:5', '0 à 5 €'], ['5:10', '5 à 10 €'], ['10:20', '10 à 20 €'], ['20:30', '20 à 30 €'],
-  ['30:50', '30 à 50 €'], ['50:75', '50 à 75 €'], ['75:100', '75 à 100 €'], ['100:', '100 € et plus'],
+  ['0:5', '0-5 €'], ['5:10', '5-10 €'], ['10:20', '10-20 €'], ['20:30', '20-30 €'],
+  ['30:50', '30-50 €'], ['50:75', '50-75 €'], ['75:100', '75-100 €'], ['100:', '100+ €'],
 ];
 const priceKey = (item: Partial<Item>) => (item.price_min == null && item.price_max == null ? '' : `${item.price_min ?? ''}:${item.price_max ?? ''}`);
 
@@ -160,18 +160,20 @@ export function itemForm(data: Data, partyId: string, start: Partial<Item>, done
   });
 }
 
-export function fridayPicker(data: Data, create: (day: string) => Promise<void>): void {
+export function addSheet(data: Data, next: string, create: (day: string) => Promise<void>): void {
+  const taken = data.parties.some((p) => p.day === next && !p.cancelled);
   const dialog = sheet({
-    title: 'Quel vendredi ?',
-    body: `<div class="list">${fridays(12).map((day) => {
-      const taken = data.parties.some((p) => p.day === day && !p.cancelled);
-      return `<button type="button" data-day="${day}"${taken ? ' disabled' : ''}>${label(day)}${taken ? '<small>déjà créée</small>' : ''}</button>`;
-    }).join('')}</div>`,
+    title: 'Ajouter une soirée',
+    body: `<div class="list">
+      <button type="button" data-next${taken ? ' disabled' : ''}>${icon('calendar', 20)}Vendredi prochain<small>${taken ? 'déjà créée' : label(next)}</small></button>
+      <button type="button" data-other>${icon('add_date', 20)}Autre jour</button>
+    </div>`,
   });
-  dialog.querySelectorAll<HTMLButtonElement>('[data-day]').forEach((button) => button.addEventListener('click', () => {
-    button.disabled = true;
-    create(button.dataset.day!).then(() => dialog.remove()).catch(fail);
-  }));
+  dialog.querySelector<HTMLButtonElement>('[data-next]')!.addEventListener('click', (e) => {
+    (e.currentTarget as HTMLButtonElement).disabled = true;
+    create(next).then(() => dialog.remove()).catch(fail);
+  });
+  dialog.querySelector('[data-other]')!.addEventListener('click', () => dayPicker(create));
 }
 
 export function dayPicker(create: (day: string) => Promise<void>): void {

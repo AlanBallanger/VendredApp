@@ -39,18 +39,11 @@ function row(data: Data, party: Party): string {
 
 function hero(data: Data, party: Party): string {
   const coming = data.rsvps.filter((r) => r.party_id === party.id && r.status === 'yes').flatMap((r) => byId(data, r.profile_id) ?? []);
-  const items = data.items.filter((i) => i.party_id === party.id);
-  const food = CATEGORIES.flatMap(([key, text, glyph]) => {
-    const list = items.filter((i) => i.category === key);
-    return list.length ? [`<li>${icon(glyph, 18)}<span><b>${text}</b> ${list.map((i) => esc(i.name)).join(', ')}</span></li>`] : [];
-  }).join('');
   return `<a class="hero${party.cancelled ? ' off' : ''}" href="#/s/${party.id}">
     <small>Vendredi prochain</small>
     <h2>${label(party.day)}</h2>
     <p>${icon('pin', 18)}${party.cancelled ? 'Soirée annulée' : esc(placeName(data, party))}${party.starts_at ? ` à ${hour(party.starts_at)}` : ''}</p>
     <div class="faces">${coming.slice(0, 7).map((p) => avatar(p, 34)).join('')}<span class="total">${count(headcount(data, party.id))}</span></div>
-    <hr class="tear">
-    <ul>${food || '<li>Rien de prévu à manger ou à boire</li>'}</ul>
   </a>`;
 }
 
@@ -61,20 +54,15 @@ export function home(data: Data, me: Profile): string {
   return `${top(me, 'VendredApp', false)}
     ${featured ? hero(data, featured) : `<button class="hero" data-action="create" data-day="${next}">
       <small>Vendredi prochain</small><h2>${label(next)}</h2><span class="button primary">${icon('plus')}Créer la soirée</span></button>`}
-    <div class="pair">
-      <button data-action="pick-friday">${icon('calendar')}Autre vendredi</button>
-      <button data-action="pick-day">${icon('add_date')}Autre jour</button>
-    </div>
+    <button class="primary add" data-action="add">${icon('plus')}Ajouter une soirée</button>
     ${others.length ? `<h3>À venir</h3>${others.map((p) => row(data, p)).join('')}` : ''}
-    <div class="pair">
-      <a class="button ghost" href="#/lieux">${icon('house')}Lieux</a>
-      <a class="button ghost" href="#/archives">${icon('archive')}Archives</a>
-    </div>`;
+    <a class="button ghost places" href="#/lieux">${icon('house')}Gérer les lieux</a>
+    <a class="past" href="#/archives">Voir les précédents</a>`;
 }
 
 export function archives(data: Data, me: Profile): string {
   const past = data.parties.filter((p) => p.day < today()).reverse();
-  return `${top(me, 'Archives', true)}${past.map((p) => row(data, p)).join('') || '<p class="empty">Aucune soirée passée.</p>'}`;
+  return `${top(me, 'Soirées précédentes', true)}${past.map((p) => row(data, p)).join('') || '<p class="empty">Aucune soirée passée.</p>'}`;
 }
 
 function quantity(item: Item): string {
@@ -85,8 +73,8 @@ function quantity(item: Item): string {
 
 function price(item: Item): string {
   const { price_min: min, price_max: max } = item;
-  if (min !== null && max !== null) return min === max ? `${min} €` : `${min} à ${max} €`;
-  if (min !== null) return `${min} € et plus`;
+  if (min !== null && max !== null) return min === max ? `${min} €` : `${min}-${max} €`;
+  if (min !== null) return `${min}+ €`;
   return max !== null ? `jusqu'à ${max} €` : '';
 }
 
@@ -97,7 +85,7 @@ function itemRow(data: Data, item: Item): string {
     <span class="what"><strong>${esc(item.name)}</strong>${quantity(item) ? `<small>${quantity(item)}</small>` : ''}</span>
     <span class="side">
       ${cost ? `<span class="tag">${cost}</span>` : ''}
-      ${who ? `<span class="who">${avatar(who, 26)}<small>${esc(who.name)}</small></span>`
+      ${who ? ''
         : `<button class="take" data-action="take" data-id="${item.id}">${icon('hand', 16)}Je m'en occupe</button>`}
     </span>
     <button class="round edit" data-action="edit-item" data-id="${item.id}" aria-label="Modifier ${esc(item.name)}">${icon('edit', 16)}</button>
@@ -105,6 +93,10 @@ function itemRow(data: Data, item: Item): string {
 }
 
 const ANSWERS: [Status, string, IconName][] = [['yes', 'Je viens', 'check'], ['maybe', 'Peut-être', 'maybe'], ['no', 'Pas cette fois', 'close']];
+
+function fact(glyph: IconName, name: string, value: string, empty: string): string {
+  return `<li><span class="bubble">${icon(glyph, 20)}</span><div><small>${name}</small>${value ? `<strong>${value}</strong>` : `<em>${empty}</em>`}</div></li>`;
+}
 
 export type Tab = 'infos' | 'menu' | 'guests';
 const TABS: [Tab, string, IconName][] = [['infos', 'Infos', 'info'], ['menu', 'Menu', 'meal'], ['guests', 'Invités', 'users']];
@@ -114,7 +106,7 @@ const PIZZA = `<svg class="pizza" viewBox="0 0 120 120" width="120" height="120"
 const mug = (x: number, rotate: number) => `<g transform="translate(${x} 40) rotate(${rotate} 40 70)" stroke="#170f33" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M70 40 h18 a8 8 0 0 1 8 8 v28 a8 8 0 0 1 -8 8 h-18" fill="none" stroke-width="7"/><path d="M12 36 h58 v76 a6 6 0 0 1 -6 6 h-46 a6 6 0 0 1 -6 -6 z" fill="#ffcf24"/><path d="M12 36 h58 v18 h-58 z" fill="#fffaf0"/><circle cx="22" cy="30" r="14" fill="#fffaf0"/><circle cx="42" cy="24" r="16" fill="#fffaf0"/><circle cx="62" cy="30" r="14" fill="#fffaf0"/><path d="M26 66 v34 M44 66 v34 M60 66 v34" fill="none" stroke-width="4" stroke="#d98a1c"/></g>`;
 const BEERS = `<svg class="beers" viewBox="0 0 200 160" width="170" height="136">${mug(0, -10)}${mug(70, 8)}</svg>`;
 
-export function party(data: Data, me: Profile, current: Party, tab: Tab): string {
+export function party(data: Data, me: Profile, current: Party, tab: Tab, editing: boolean): string {
   const place = data.places.find((p) => p.id === current.place_id);
   const answers = data.rsvps.filter((r) => r.party_id === current.id);
   const mine = answers.find((r) => r.profile_id === me.id);
@@ -127,11 +119,20 @@ export function party(data: Data, me: Profile, current: Party, tab: Tab): string
     return list.length ? [[text, list]] : [];
   });
   const panels: Record<Tab, string> = {
-    infos: `<section class="card details">
-        ${current.starts_at ? `<p>${icon('clock', 18)}<span>${hour(current.starts_at)}</span></p>` : ''}
-        ${place?.notes ? `<p>${icon('house', 18)}<span>${esc(place.notes)}</span></p>` : ''}
-        ${current.note ? `<p>${icon('edit', 18)}<span class="note">${esc(current.note)}</span></p>` : ''}
-        ${current.starts_at || place?.notes || current.note ? '' : '<small>Pas encore d\'infos : ajoute l\'heure ou un petit mot avec Modifier.</small>'}
+    infos: `<section class="card ticket">
+        <span class="disco">${icon('party', 40)}</span>
+        <header><h2>${esc(placeName(data, current))}</h2>
+          <button data-action="where" class="mini">${icon('house', 15)}${place || current.place_text ? 'Changer' : 'Choisir'}</button></header>
+        <hr class="tear">
+        <ul class="facts">
+          ${fact('pin', 'Adresse', place?.address
+            ? `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place.address)}" target="_blank" rel="noopener">${esc(place.address)}</a>`
+            : '', 'Pas d\'adresse')}
+          ${fact('clock', 'Heure', current.starts_at ? hour(current.starts_at) : '', 'Heure à préciser')}
+          ${place?.notes ? fact('info', 'Infos du lieu', esc(place.notes), '') : ''}
+          ${current.note ? fact('edit', 'Petit mot', `<span class="note">${esc(current.note)}</span>`, '') : ''}
+        </ul>
+        <hr class="tear">
         <div class="tools">
           <button data-action="edit-party">${icon('edit', 15)}Modifier</button>
           <button data-action="share">${icon('share', 15)}Partager</button>
@@ -142,22 +143,20 @@ export function party(data: Data, me: Profile, current: Party, tab: Tab): string
         <ul>${items.filter((i) => i.category === key).map((i) => itemRow(data, i)).join('')}</ul>
       </section>`).join(''),
     guests: `<section class="card guests">
-        <div class="me">
+        ${mine && !editing ? `<div class="me done ${mine.status}">
+          ${avatar(me, 34)}<strong>${esc(me.name)}</strong>
+          <span class="verdict">${icon(ANSWERS.find(([s]) => s === mine.status)![2], 16)}${ANSWERS.find(([s]) => s === mine.status)![1]}</span>
+          <button class="round" data-action="reanswer" aria-label="Changer ma réponse">${icon('edit', 16)}</button>
+        </div>` : `<div class="me">
           <p class="who-am-i">${avatar(me, 34)}<strong>${esc(me.name)}</strong><small>${mine ? 'ta réponse' : 'tu viens ?'}</small></p>
           <div class="answers">${ANSWERS.map(([status, text, glyph]) =>
             `<button data-action="answer" data-status="${status}" class="${mine?.status === status ? `on ${status}` : ''}" aria-pressed="${mine?.status === status}">${icon(glyph)}${text}</button>`).join('')}</div>
-        </div>
+        </div>`}
         ${others.map(([text, list]) => `<p class="group"><small>${text}</small>${list.join('')}</p>`).join('') || '<small class="alone">Personne d\'autre n\'a répondu pour le moment</small>'}
       </section>`,
   };
   return `${top(me, label(current.day), true)}
     ${current.cancelled ? '<p class="banner">Soirée annulée</p>' : ''}
-    <section class="card ticket">
-      <span class="disco">${icon('party', 44)}</span>
-      <header><h2>${esc(placeName(data, current))}</h2>
-        <button data-action="where" class="mini">${icon('house', 15)}${place || current.place_text ? 'Changer' : 'Choisir'}</button></header>
-      ${place?.address ? `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place.address)}" target="_blank" rel="noopener">${icon('pin', 18)}${esc(place.address)}</a>` : ''}
-    </section>
     <nav class="tabs" role="tablist">${TABS.map(([key, text, glyph]) =>
       `<button role="tab" data-action="tab" data-tab="${key}" aria-selected="${key === tab}" class="${key === tab ? 'on' : ''}">${icon(glyph, 20)}${text}${key === 'guests' ? `<b>${headcount(data, current.id)}</b>` : ''}</button>`).join('')}</nav>
     ${panels[tab]}

@@ -3,8 +3,8 @@ import '@fontsource-variable/bricolage-grotesque';
 import './style.css';
 import * as db from './db';
 import type { Category, Data, Status } from './db';
-import { label, today } from './dates';
-import { dayPicker, fridayPicker, itemForm, partyForm, placeForm, profileForm, whereForm } from './forms';
+import { fridays, label, today } from './dates';
+import { addSheet, itemForm, partyForm, placeForm, profileForm, whereForm } from './forms';
 import { intro } from './intro';
 import { closeSheet, esc, fail, toast } from './ui';
 import * as views from './views';
@@ -14,6 +14,7 @@ const app = document.querySelector<HTMLElement>('#app')!;
 let data: Data | undefined;
 let turn = 0;
 let tab: views.Tab = 'menu';
+let editing = false;
 
 const route = () => location.hash.replace(/^#\/?/, '').split('/');
 const me = () => data?.profiles.find((p) => p.id === localStorage.getItem(ME));
@@ -35,7 +36,7 @@ function draw(loaded: Data): void {
   else if (page === 's') {
     const current = openParty();
     if (!current) { location.replace('#/'); return; }
-    app.innerHTML = views.party(loaded, user, current, tab);
+    app.innerHTML = views.party(loaded, user, current, tab, editing);
   } else if (page === 'lieux') app.innerHTML = views.places(loaded, user);
   else if (page === 'archives') app.innerHTML = views.archives(loaded, user);
   else app.innerHTML = views.home(loaded, user);
@@ -78,14 +79,15 @@ async function act(button: HTMLElement): Promise<void> {
     case 'add-profile': return profileForm(undefined, choose);
     case 'edit-profile': return profileForm(user, choose);
     case 'create': return create(day!);
-    case 'pick-friday': return fridayPicker(loaded, create);
-    case 'pick-day': return dayPicker(create);
+    case 'add': return addSheet(loaded, fridays(1)[0]!, create);
     case 'add-place': return placeForm(undefined, refresh);
     case 'edit-place': return placeForm(loaded.places.find((p) => p.id === id), refresh);
     case 'edit-party': return partyForm(loaded, current!, refresh);
     case 'where': return whereForm(loaded, current!, refresh);
     case 'share': return share();
+    case 'reanswer': editing = true; draw(loaded); return;
     case 'answer':
+      editing = false;
       await db.answer({ party_id: current!.id, profile_id: user!.id, status: status as Status, plus: 0 });
       return refresh();
     case 'add-item': return itemForm(loaded, current!.id, { category: category as Category, profile_id: user!.id }, refresh);
@@ -114,7 +116,7 @@ function broken(error: unknown): void {
 const reload = () => { refresh().catch(broken); };
 let pending = 0;
 db.watch(() => { clearTimeout(pending); pending = window.setTimeout(reload, 250); });
-addEventListener('hashchange', () => { closeSheet(); scrollTo(0, 0); reload(); });
+addEventListener('hashchange', () => { editing = false; closeSheet(); scrollTo(0, 0); reload(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) reload(); });
 reload();
 intro(() => {
