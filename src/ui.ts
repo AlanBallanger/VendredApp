@@ -31,6 +31,47 @@ type Sheet = {
   extra?: string;
 };
 
+function pretty(select: HTMLSelectElement): void {
+  const box = document.createElement('div');
+  box.className = 'pickbox';
+  select.before(box);
+  box.append(select);
+  select.classList.add('native');
+  select.tabIndex = -1;
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'pickbtn';
+  const list = document.createElement('ul');
+  list.className = 'picklist';
+  list.hidden = true;
+  box.append(button, list);
+  const paint = () => {
+    const chosen = select.selectedOptions[0];
+    button.innerHTML = `<span>${esc(chosen?.textContent ?? '')}</span><i aria-hidden="true"></i>`;
+    list.innerHTML = [...select.options].map((o, i) =>
+      `<li><button type="button" data-i="${i}" class="${o.selected ? 'on' : ''}">${esc(o.textContent ?? '')}${o.selected ? icon('check', 16) : ''}</button></li>`).join('');
+  };
+  const close = () => { list.hidden = true; button.setAttribute('aria-expanded', 'false'); };
+  paint();
+  button.addEventListener('click', () => {
+    const open = list.hidden;
+    document.querySelectorAll<HTMLElement>('.picklist').forEach((l) => { l.hidden = true; });
+    list.hidden = !open;
+    button.setAttribute('aria-expanded', String(open));
+    if (open) list.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  });
+  list.addEventListener('click', (e) => {
+    const target = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-i]');
+    if (!target) return;
+    select.selectedIndex = Number(target.dataset.i);
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    paint();
+    close();
+  });
+  select.addEventListener('change', paint);
+  document.addEventListener('click', (e) => { if (!box.contains(e.target as Node)) close(); });
+}
+
 export const closeSheet = () => document.querySelector('dialog')?.remove();
 
 export function sheet({ title, body, submit, save, danger, extra }: Sheet): HTMLDialogElement {
@@ -54,6 +95,7 @@ export function sheet({ title, body, submit, save, danger, extra }: Sheet): HTML
   dialog.querySelector('[data-danger]')?.addEventListener('click', () => { if (confirm(danger!.confirm)) run(danger!.run); });
   dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.remove(); });
   dialog.addEventListener('close', () => dialog.remove());
+  dialog.querySelectorAll<HTMLSelectElement>('select').forEach(pretty);
   dialog.showModal();
   return dialog;
 }

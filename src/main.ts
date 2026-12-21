@@ -52,7 +52,7 @@ async function share(): Promise<void> {
   const current = openParty()!;
   const open = loaded.items.filter((i) => i.party_id === current.id && !i.profile_id).map((i) => i.name);
   const summary = [
-    `Soirée du ${label(current.day).toLowerCase()} : ${views.placeName(loaded, current)}`,
+    `${current.title || 'Soirée'} le ${label(current.day).toLowerCase()} : ${views.placeName(loaded, current)}`,
     current.cancelled ? 'Soirée annulée' : `Personnes présentes : ${views.headcount(loaded, current.id)}`,
     open.length ? `Il manque : ${open.join(', ')}` : '',
   ].filter(Boolean).join('\n');

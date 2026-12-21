@@ -66,7 +66,8 @@ function wireWhere(dialog: HTMLDialogElement): void {
 export function partyForm(data: Data, current: Party, done: () => Promise<void>): void {
   const dialog = sheet({
     title: 'Modifier la soirée',
-    body: `<label>Date<input type="date" name="day" required value="${current.day}"></label>
+    body: `<label>Titre<input name="title" maxlength="60" autocomplete="off" placeholder="Ex : Soirée raclette" value="${esc(current.title)}"></label>
+      <label>Date<input type="date" name="day" required value="${current.day}"></label>
       <label>Heure<input type="time" name="starts_at" value="${current.starts_at?.slice(0, 5) ?? ''}"></label>
       ${whereFields(data, current)}
       <label>Note<textarea name="note" maxlength="300">${esc(current.note)}</textarea></label>`,
@@ -74,6 +75,7 @@ export function partyForm(data: Data, current: Party, done: () => Promise<void>)
     submit: 'Enregistrer',
     save: async (form) => {
       await db.update('parties', current.id, {
+        title: text(form, 'title'),
         day: text(form, 'day'),
         starts_at: optional(form, 'starts_at'),
         ...resolveWhere(form),
@@ -119,10 +121,15 @@ function classicsRow(category: string | undefined): string {
     `<span class="fav"><button type="button" data-classic="${esc(c.name)}">${icon('star', 14)}${esc(c.name)}</button><button type="button" class="x" data-forget="${esc(c.name)}" aria-label="Retirer ${esc(c.name)} des classiques">${icon('close', 12)}</button></span>`).join('')}</div></div>`;
 }
 
+const ADD_TITLES: Record<string, string> = {
+  apero: 'Ajouter des apéros', boissons: 'Ajouter des boissons', plats: 'Ajouter des plats',
+  desserts: 'Ajouter des desserts', autre: 'Ajouter autre chose',
+};
+
 export function itemForm(data: Data, partyId: string, start: Partial<Item>, done: () => Promise<void>): void {
   const id = start.id;
   const dialog = sheet({
-    title: id ? 'Modifier' : 'Ajouter au menu',
+    title: id ? 'Modifier' : (ADD_TITLES[start.category ?? 'autre'] ?? 'Ajouter au menu'),
     body: `${id
         ? `<label>Quoi<input name="name" maxlength="60" required autocomplete="off" value="${esc(start.name ?? '')}"></label>
       <label>Qui l'apporte ?<select name="who">${options([['', 'Personne pour l\'instant'], ...people(data)], start.profile_id ?? '')}</select></label>`
@@ -135,7 +142,7 @@ export function itemForm(data: Data, partyId: string, start: Partial<Item>, done
         <label>Prix<select name="price">${options(priceOptions(start), priceKey(start))}</select></label>
         <label>Note<textarea name="note" maxlength="300" rows="2" placeholder="Ex : sans gluten">${esc(start.note ?? '')}</textarea></label>
       </details>
-      <label class="check keep"><input type="checkbox" name="keep">${icon('star', 18)}Garder dans mes classiques</label>`,
+      <div class="units keep"><label><input type="checkbox" name="keep"><span>${icon('star', 18)}Garder dans mes classiques</span></label></div>`,
     submit: id ? 'Enregistrer' : 'Ajouter',
     save: async (form) => {
       const [min, max] = text(form, 'price').split(':').map((v) => (v ? Number(v) : null));

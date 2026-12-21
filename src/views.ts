@@ -30,9 +30,11 @@ const top = (me: Profile, title: string, back: boolean) => `<nav class="top">
   <a href="#/profil" aria-label="Changer de profil">${avatar(me, 42)}</a>
 </nav>`;
 
+const heading = (party: Party) => party.title || label(party.day);
+
 function row(data: Data, party: Party): string {
   return `<a class="card row${party.cancelled ? ' off' : ''}" href="#/s/${party.id}">
-    <span><strong>${label(party.day)}</strong><small>${party.cancelled ? 'Annulée' : esc(placeName(data, party))}</small></span>
+    <span><strong>${esc(heading(party))}</strong><small>${party.cancelled ? 'Annulée' : `${party.title ? `${label(party.day)}, ` : ''}${esc(placeName(data, party))}`}</small></span>
     ${party.cancelled || party.day < today() ? '' : `<span class="badge">${icon('users', 16)}${headcount(data, party.id)}</span>`}
   </a>`;
 }
@@ -40,8 +42,9 @@ function row(data: Data, party: Party): string {
 function hero(data: Data, party: Party): string {
   const coming = data.rsvps.filter((r) => r.party_id === party.id && r.status === 'yes').flatMap((r) => byId(data, r.profile_id) ?? []);
   return `<a class="hero${party.cancelled ? ' off' : ''}" href="#/s/${party.id}">
-    <small>Vendredi prochain</small>
-    <h2>${label(party.day)}</h2>
+    <small>Prochaine soirée</small>
+    <h2>${esc(heading(party))}</h2>
+    ${party.title ? `<p>${icon('calendar', 18)}${label(party.day)}</p>` : ''}
     <p>${icon('pin', 18)}${party.cancelled ? 'Soirée annulée' : esc(placeName(data, party))}${party.starts_at ? ` à ${hour(party.starts_at)}` : ''}</p>
     <div class="faces">${coming.slice(0, 7).map((p) => avatar(p, 34)).join('')}<span class="total">${count(headcount(data, party.id))}</span></div>
   </a>`;
@@ -49,8 +52,9 @@ function hero(data: Data, party: Party): string {
 
 export function home(data: Data, me: Profile): string {
   const next = fridays(1)[0]!;
-  const featured = data.parties.find((p) => p.day === next && !p.cancelled) ?? data.parties.find((p) => p.day === next);
-  const others = data.parties.filter((p) => p.day >= today() && p.id !== featured?.id);
+  const upcoming = data.parties.filter((p) => p.day >= today()).sort((a, b) => a.day.localeCompare(b.day) || (a.starts_at ?? '').localeCompare(b.starts_at ?? ''));
+  const featured = upcoming.find((p) => !p.cancelled) ?? upcoming[0];
+  const others = upcoming.filter((p) => p.id !== featured?.id);
   return `${top(me, 'VendredApp', false)}
     ${featured ? hero(data, featured) : `<button class="hero" data-action="create" data-day="${next}">
       <small>Vendredi prochain</small><h2>${label(next)}</h2><span class="button primary">${icon('plus')}Créer la soirée</span></button>`}
@@ -124,6 +128,7 @@ export function party(data: Data, me: Profile, current: Party, tab: Tab, editing
         <header><h2>${esc(placeName(data, current))}</h2></header>
         <hr class="tear">
         <ul class="facts">
+          ${fact('calendar', 'Date', label(current.day), '')}
           ${fact('pin', 'Adresse', place?.address
             ? `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place.address)}" target="_blank" rel="noopener">${esc(place.address)}</a>`
             : '', 'Pas d\'adresse')}
@@ -153,7 +158,7 @@ export function party(data: Data, me: Profile, current: Party, tab: Tab, editing
         ${others.map(([text, list]) => `<p class="group"><small>${text}</small>${list.join('')}</p>`).join('') || '<small class="alone">Personne n\'a encore répondu</small>'}
       </section>`,
   };
-  return `${top(me, label(current.day), true)}
+  return `${top(me, heading(current), true)}
     ${current.cancelled ? '<p class="banner">Soirée annulée</p>' : ''}
     <nav class="tabs" role="tablist">${TABS.map(([key, text, glyph]) =>
       `<button role="tab" data-action="tab" data-tab="${key}" aria-selected="${key === tab}" class="${key === tab ? 'on' : ''}">${icon(glyph, 20)}${text}${key === 'guests' ? `<b>${headcount(data, current.id)}</b>` : ''}</button>`).join('')}</nav>

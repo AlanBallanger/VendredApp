@@ -212,9 +212,20 @@ textarea { min-height: 80px; resize: vertical; }
 .fav { flex: none; max-width: 100%; display: inline-flex; border: 2px solid var(--ink); border-radius: 99px; background: var(--sun); overflow: hidden; }
 .fav button { flex: none; white-space: nowrap; min-height: 40px; padding: 0 12px; border: 0; background: transparent; font-weight: 750; display: inline-flex; align-items: center; gap: 6px; box-shadow: none; color: var(--ink); }
 .fav .x { padding: 0 10px; border-left: 2px solid var(--ink); background: var(--paper); }
-.keep { padding: 4px 0; }
+.units.keep span { min-height: 50px; }
 
 .menu li.row { position: relative; }
 .menu li.row .owner { position: absolute; top: 8px; right: 14px; line-height: 0; }
 .menugrid .menu li.row .owner { right: 10px; }
 .menu li.row[data-owned] .what { padding-right: 34px; }
+
+.pickbox { position: relative; }
+.pickbox .native { position: absolute; opacity: 0; pointer-events: none; width: 1px; height: 1px; }
+.pickbtn { width: 100%; justify-content: space-between; text-align: left; background: #fff; box-shadow: none; padding: 0 14px; min-height: 50px; }
+.pickbtn i { width: 10px; height: 10px; border-right: 3px solid var(--ink); border-bottom: 3px solid var(--ink); rotate: 45deg; translate: 0 -3px; flex: none; }
+.pickbtn[aria-expanded=true] i { rotate: 225deg; translate: 0 3px; }
+.picklist { position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 20; list-style: none; margin: 0; padding: 6px; background: var(--paper); border: var(--line); border-radius: 12px; box-shadow: var(--drop); display: flex; flex-direction: column; gap: 4px; max-height: 260px; overflow-y: auto; }
+.picklist[hidden] { display: none; }
+.picklist button { width: 100%; justify-content: space-between; min-height: 46px; box-shadow: none; border: 2px solid transparent; background: transparent; text-align: left; padding: 0 12px; }
+.picklist button:hover { background: #ffcf2455; }
+.picklist button.on { background: var(--sun); border-color: var(--ink); }

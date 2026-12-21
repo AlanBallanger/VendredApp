@@ -8,7 +8,7 @@ export type Profile = { id: string; name: string; icon: string; color: string };
 export type Place = { id: string; name: string; address: string; notes: string; owner_id: string | null };
 export type Party = {
   id: string; day: string; starts_at: string | null; place_id: string | null; place_text: string;
-  host_id: string | null; note: string; cancelled: boolean;
+  host_id: string | null; note: string; cancelled: boolean; title: string;
 };
 export type Status = 'yes' | 'maybe' | 'no';
 export type Rsvp = { party_id: string; profile_id: string; status: Status; plus: number };

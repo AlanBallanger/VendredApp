@@ -31,6 +31,7 @@ create table public.parties (
   place_text text not null default '' check (char_length(place_text) <= 80),
   host_id uuid references public.profiles (id) on delete set null,
   note text not null default '' check (char_length(note) <= 300),
+  title text not null default '' check (char_length(title) <= 60),
   cancelled boolean not null default false,
   created_at timestamptz not null default now()
 );
