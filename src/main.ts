@@ -63,10 +63,9 @@ async function share(): Promise<void> {
 
 async function act(button: HTMLElement): Promise<void> {
   const loaded = data!;
-  const { action, id, day, status, step, category } = button.dataset;
+  const { action, id, day, status, category } = button.dataset;
   const user = me();
   const current = openParty();
-  const mine = loaded.rsvps.find((r) => r.party_id === current?.id && r.profile_id === user?.id);
   const choose = async (profile: string) => {
     localStorage.setItem(ME, profile);
     if (route()[0] === 'profil') location.hash = '#/';
@@ -85,10 +84,7 @@ async function act(button: HTMLElement): Promise<void> {
     case 'where': return whereForm(loaded, current!, refresh);
     case 'share': return share();
     case 'answer':
-      await db.answer({ party_id: current!.id, profile_id: user!.id, status: status as Status, plus: status === 'yes' ? mine?.plus ?? 0 : 0 });
-      return refresh();
-    case 'plus':
-      await db.answer({ ...mine!, plus: Math.min(20, Math.max(0, mine!.plus + Number(step))) });
+      await db.answer({ party_id: current!.id, profile_id: user!.id, status: status as Status, plus: 0 });
       return refresh();
     case 'add-item': return itemForm(loaded, current!.id, { category: category as Category, profile_id: user!.id }, refresh);
     case 'edit-item': return itemForm(loaded, current!.id, loaded.items.find((i) => i.id === id)!, refresh);

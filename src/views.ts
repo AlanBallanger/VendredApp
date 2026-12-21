@@ -7,7 +7,7 @@ export const CATEGORIES: [Category, string, IconName][] = [
   ['apero', 'Apéro', 'popcorn'], ['boissons', 'Boissons', 'soda'], ['plats', 'Plats', 'meal'],
   ['desserts', 'Desserts', 'cake'], ['autre', 'Autre', 'box'],
 ];
-export const UNITS: [Unit, string][] = [['personnes', 'personnes'], ['grammes', 'grammes'], ['bouteilles', 'bouteilles'], ['pieces', 'pièces']];
+const UNIT_NAMES: Record<Unit, string> = { personnes: 'personnes', grammes: 'grammes', bouteilles: 'bouteilles', pieces: 'pièces' };
 const COLORS = ['#ff7a59', '#ffc94d', '#7bd88f', '#4fd1c5', '#6aa9ff', '#a78bfa', '#f472b6', '#ff6b7d'];
 
 const byId = (data: Data, id: string | null) => data.profiles.find((p) => p.id === id);
@@ -15,13 +15,11 @@ const byId = (data: Data, id: string | null) => data.profiles.find((p) => p.id =
 export function placeName(data: Data, party: Party): string {
   const place = data.places.find((p) => p.id === party.place_id);
   if (place) return place.name;
-  if (party.place_text) return party.place_text;
-  const host = byId(data, party.host_id);
-  return host ? `Chez ${host.name}` : 'Lieu à décider';
+  return party.place_text || 'Lieu à décider';
 }
 
 export function headcount(data: Data, partyId: string): number {
-  return data.rsvps.filter((r) => r.party_id === partyId && r.status === 'yes').reduce((n, r) => n + 1 + r.plus, 0);
+  return data.rsvps.filter((r) => r.party_id === partyId && r.status === 'yes').length;
 }
 
 const count = (n: number) => (n === 0 ? 'Personne pour le moment' : n === 1 ? '1 personne' : `${n} personnes`);
@@ -81,7 +79,7 @@ export function archives(data: Data, me: Profile): string {
 
 function quantity(item: Item): string {
   if (item.qty === null) return '';
-  const unit = UNITS.find(([u]) => u === item.unit)?.[1] ?? '';
+  const unit = item.unit ? UNIT_NAMES[item.unit] : '';
   return item.unit === 'personnes' ? `pour ${item.qty} ${unit}` : `${item.qty} ${unit}`;
 }
 
@@ -94,13 +92,15 @@ function price(item: Item): string {
 
 function itemRow(data: Data, item: Item): string {
   const who = byId(data, item.profile_id);
-  const details = [quantity(item), price(item)].filter(Boolean).join(', ');
+  const cost = price(item);
   return `<li>
-    <button class="item" data-action="edit-item" data-id="${item.id}">
-      <span><strong>${esc(item.name)}</strong>${details ? `<small>${details}</small>` : ''}</span>
-    </button>
-    ${who ? `<span class="who">${avatar(who, 28)}<small>${esc(who.name)}</small></span>`
-      : `<button class="take" data-action="take" data-id="${item.id}">${icon('hand', 16)}Je m'en occupe</button>`}
+    <span class="what"><strong>${esc(item.name)}</strong>${quantity(item) ? `<small>${quantity(item)}</small>` : ''}</span>
+    <span class="side">
+      ${cost ? `<span class="tag">${cost}</span>` : ''}
+      ${who ? `<span class="who">${avatar(who, 26)}<small>${esc(who.name)}</small></span>`
+        : `<button class="take" data-action="take" data-id="${item.id}">${icon('hand', 16)}Je m'en occupe</button>`}
+    </span>
+    <button class="round edit" data-action="edit-item" data-id="${item.id}" aria-label="Modifier ${esc(item.name)}">${icon('edit', 16)}</button>
   </li>`;
 }
 
@@ -108,49 +108,48 @@ const ANSWERS: [Status, string, IconName][] = [['yes', 'Je viens', 'check'], ['m
 
 export function party(data: Data, me: Profile, current: Party): string {
   const place = data.places.find((p) => p.id === current.place_id);
-  const host = byId(data, current.host_id);
   const answers = data.rsvps.filter((r) => r.party_id === current.id);
   const mine = answers.find((r) => r.profile_id === me.id);
   const items = data.items.filter((i) => i.party_id === current.id);
+  const others = ANSWERS.flatMap(([status, text]): [string, string[]][] => {
+    const list = answers.filter((r) => r.status === status && r.profile_id !== me.id).flatMap((r) => {
+      const p = byId(data, r.profile_id);
+      return p ? [`<span class="chip">${avatar(p, 26)}${esc(p.name)}</span>`] : [];
+    });
+    return list.length ? [[text, list]] : [];
+  });
   return `${top(me, label(current.day), true)}
     ${current.cancelled ? '<p class="banner">Soirée annulée</p>' : ''}
     <section class="card info">
-      <h2>${icon('pin')}${esc(placeName(data, current))}</h2>
+      <header><h2>${icon('pin')}${esc(placeName(data, current))}</h2>
+        <button data-action="where" class="mini">${icon('house', 15)}${place || current.place_text ? 'Changer' : 'Choisir'}</button></header>
       ${place?.address ? `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place.address)}" target="_blank" rel="noopener">${esc(place.address)}</a>` : ''}
       ${place?.notes ? `<p>${esc(place.notes)}</p>` : ''}
       ${current.starts_at ? `<p>${icon('clock', 16)}${hour(current.starts_at)}</p>` : ''}
-      ${host ? `<p>${icon('crown', 16)}Hôte : ${esc(host.name)}</p>` : ''}
       ${current.note ? `<p class="note">${esc(current.note)}</p>` : ''}
-      <button data-action="where" class="${place || current.place_text || host ? '' : 'primary'}">${icon('house', 18)}${place || current.place_text || host ? 'Changer de lieu' : 'Choisir le lieu'}</button>
       <hr class="tear">
-      <div class="pair">
-        <button data-action="edit-party">${icon('edit', 18)}Modifier</button>
-        <button data-action="share">${icon('share', 18)}Partager</button>
+      <div class="tools">
+        <button data-action="edit-party">${icon('edit', 15)}Modifier</button>
+        <button data-action="share">${icon('share', 15)}Partager</button>
       </div>
     </section>
 
-    <h3>Qui vient <span>${count(headcount(data, current.id))}</span></h3>
-    <section class="card guests">${ANSWERS.map(([status, text]) => {
-      const list = answers.filter((r) => r.status === status).flatMap((r) => {
-        const p = byId(data, r.profile_id);
-        return p ? [`<span class="chip">${avatar(p, 26)}${esc(p.name)}${r.plus && status === 'yes' ? ` +${r.plus}` : ''}</span>`] : [];
-      });
-      return list.length ? `<p class="group"><small>${text}</small>${list.join('')}</p>` : '';
-    }).join('') || '<small>Pas encore de réponse</small>'}</section>
+    <h3>Participants <span>${count(headcount(data, current.id))}</span></h3>
+    <section class="card guests">
+      <div class="me">
+        <p class="who-am-i">${avatar(me, 34)}<strong>${esc(me.name)}</strong><small>${mine ? 'ta réponse' : 'tu viens ?'}</small></p>
+        <div class="answers">${ANSWERS.map(([status, text, glyph]) =>
+          `<button data-action="answer" data-status="${status}" class="${mine?.status === status ? `on ${status}` : ''}" aria-pressed="${mine?.status === status}">${icon(glyph)}${text}</button>`).join('')}</div>
+      </div>
+      ${others.map(([text, list]) => `<p class="group"><small>${text}</small>${list.join('')}</p>`).join('') || '<small class="alone">Personne d\'autre n\'a répondu pour le moment</small>'}
+    </section>
 
     <h3>Au menu</h3>
     ${CATEGORIES.map(([key, text, glyph]) => `<section class="card menu ${key}">
       <header><h4>${icon(glyph)}${text}</h4><button class="round" data-action="add-item" data-category="${key}" aria-label="Ajouter dans ${text}">${icon('plus', 18)}</button></header>
       <ul>${items.filter((i) => i.category === key).map((i) => itemRow(data, i)).join('')}</ul>
     </section>`).join('')}
-
-    <div class="reply">
-      ${mine?.status === 'yes' ? `<div class="stepper"><span>Je ramène du monde</span>
-        <button class="round" data-action="plus" data-step="-1" aria-label="Une personne de moins">${icon('minus', 18)}</button><b>+${mine.plus}</b>
-        <button class="round" data-action="plus" data-step="1" aria-label="Une personne de plus">${icon('plus', 18)}</button></div>` : ''}
-      <div class="answers">${ANSWERS.map(([status, text, glyph]) =>
-        `<button data-action="answer" data-status="${status}" class="${mine?.status === status ? `on ${status}` : ''}" aria-pressed="${mine?.status === status}">${icon(glyph)}${text}</button>`).join('')}</div>
-    </div>`;
+`;
 }
 
 export function places(data: Data, me: Profile): string {

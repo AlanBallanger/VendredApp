@@ -1,7 +1,7 @@
 import {
   Archive, ArrowLeft, Beer, CakeSlice, CalendarDays, CalendarPlus, Cat, Check, CircleQuestionMark, Clock, Crown, CupSoda,
   Dog, Flame, Ghost, Hand, Heart, House, MapPin, Minus, Moon, Music, Package, PartyPopper, Pencil, Pizza, Plus,
-  Popcorn, Rocket, Share2, Star, Sun, Trash2, Users, UtensilsCrossed, Wine, X, Zap, type IconNode,
+  Popcorn, Rocket, Share2, Star, Sun, Trash2, Users, UtensilsCrossed, Weight, Wine, X, Zap, type IconNode,
 } from 'lucide';
 
 const icons = {
@@ -9,7 +9,7 @@ const icons = {
   cat: Cat, check: Check, maybe: CircleQuestionMark, clock: Clock, crown: Crown, soda: CupSoda, dog: Dog, flame: Flame,
   ghost: Ghost, hand: Hand, heart: Heart, house: House, pin: MapPin, minus: Minus, moon: Moon, music: Music,
   box: Package, party: PartyPopper, edit: Pencil, pizza: Pizza, plus: Plus, popcorn: Popcorn, rocket: Rocket,
-  share: Share2, star: Star, sun: Sun, trash: Trash2, users: Users, meal: UtensilsCrossed, wine: Wine, close: X, zap: Zap,
+  share: Share2, star: Star, sun: Sun, trash: Trash2, users: Users, meal: UtensilsCrossed, wine: Wine, weight: Weight, close: X, zap: Zap,
 } satisfies Record<string, IconNode>;
 
 export type IconName = keyof typeof icons;

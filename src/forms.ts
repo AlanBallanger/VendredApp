@@ -1,9 +1,9 @@
 import * as db from './db';
-import type { Data, Item, Party, Place, Profile } from './db';
+import type { Data, Item, Party, Place, Profile, Unit } from './db';
 import { fridays, label, today } from './dates';
-import { icon } from './icons';
+import { icon, type IconName } from './icons';
 import { esc, fail, options, sheet } from './ui';
-import { CATEGORIES, UNITS, profileFields } from './views';
+import { CATEGORIES, profileFields } from './views';
 
 const text = (form: FormData, key: string) => String(form.get(key) ?? '').trim();
 const optional = (form: FormData, key: string) => text(form, key) || null;
@@ -42,76 +42,38 @@ export function placeForm(current: Place | undefined, done: () => Promise<void>)
   });
 }
 
-const homeOf = (data: Data, profileId: string) => data.places.find((p) => p.owner_id === profileId);
-
-function whereValue(data: Data, party: Party): string {
-  const place = data.places.find((p) => p.id === party.place_id);
-  if (place) return place.owner_id && homeOf(data, place.owner_id)?.id === place.id ? `p:${place.owner_id}` : `l:${place.id}`;
-  if (party.place_text) {
-    const person = data.profiles.find((p) => party.place_text === `Chez ${p.name}`);
-    return person ? `p:${person.id}` : 'manual';
-  }
-  return party.host_id ? `p:${party.host_id}` : '';
-}
-
-function whereOptions(data: Data, selected: string): string {
-  const homes = data.profiles.map((p): [string, string] => [`p:${p.id}`, `Chez ${p.name}`]);
-  const others = data.places.filter((p) => !p.owner_id || homeOf(data, p.owner_id)?.id !== p.id).map((p): [string, string] => [`l:${p.id}`, p.name]);
-  return `${options([['', 'À décider']], selected)}
-    <optgroup label="Chez quelqu'un">${options(homes, selected)}</optgroup>
-    ${others.length ? `<optgroup label="Lieux enregistrés">${options(others, selected)}</optgroup>` : ''}
-    ${options([['manual', 'Autre, à préciser']], selected)}`;
-}
-
-async function resolveWhere(data: Data, form: FormData): Promise<{ place_id: string | null; place_text: string }> {
-  const [kind, id] = text(form, 'place').split(':');
-  if (kind === 'l') return { place_id: id!, place_text: '' };
-  if (kind === 'manual') return { place_id: null, place_text: text(form, 'place_text') };
-  const person = data.profiles.find((p) => p.id === id);
-  if (kind !== 'p' || !person) return { place_id: null, place_text: '' };
-  const home = homeOf(data, person.id);
-  if (home) return { place_id: home.id, place_text: '' };
-  const name = `Chez ${person.name}`;
-  const address = text(form, 'address');
-  if (!address) return { place_id: null, place_text: name };
-  return { place_id: await db.insert('places', { name, address, owner_id: person.id }), place_text: '' };
-}
-
 function whereFields(data: Data, current: Party): string {
-  return `<label>Où ça se passe<select name="place">${whereOptions(data, whereValue(data, current))}</select></label>
-      <label data-manual>Préciser le lieu<input name="place_text" maxlength="80" value="${esc(current.place_text)}"></label>
-      <label data-address>Adresse, gardée pour la prochaine fois<input name="address" maxlength="200" placeholder="facultatif"></label>`;
+  const selected = current.place_id ?? (current.place_text ? 'manual' : '');
+  const list: [string, string][] = [['', 'À décider'], ...data.places.map((p): [string, string] => [p.id, p.name]), ['manual', 'Autre']];
+  return `<label>Où ça se passe<select name="place">${options(list, selected)}</select></label>
+      <label data-manual>Préciser le lieu<input name="place_text" maxlength="80" value="${esc(current.place_text)}"></label>`;
 }
 
-function wireWhere(data: Data, dialog: HTMLDialogElement, onOwner: (owner: string) => void): void {
+function resolveWhere(form: FormData): { place_id: string | null; place_text: string } {
+  const place = text(form, 'place');
+  if (place === 'manual') return { place_id: null, place_text: text(form, 'place_text') };
+  return { place_id: place || null, place_text: '' };
+}
+
+function wireWhere(dialog: HTMLDialogElement): void {
   const select = dialog.querySelector<HTMLSelectElement>('[name=place]')!;
   const manual = dialog.querySelector<HTMLElement>('[data-manual]')!;
-  const address = dialog.querySelector<HTMLElement>('[data-address]')!;
-  const person = () => (select.value.startsWith('p:') ? select.value.slice(2) : '');
-  const toggle = () => {
-    manual.hidden = select.value !== 'manual';
-    address.hidden = !person() || Boolean(homeOf(data, person()));
-  };
+  const toggle = () => { manual.hidden = select.value !== 'manual'; };
   toggle();
-  select.addEventListener('change', () => {
-    toggle();
-    const owner = person() || data.places.find((p) => `l:${p.id}` === select.value)?.owner_id;
-    if (owner) onOwner(owner);
-  });
+  select.addEventListener('change', toggle);
 }
 
 export function whereForm(data: Data, current: Party, done: () => Promise<void>): void {
-  let host = current.host_id;
   const dialog = sheet({
     title: 'Où ça se passe ?',
     body: whereFields(data, current),
     submit: 'Valider',
     save: async (form) => {
-      await db.update('parties', current.id, { ...await resolveWhere(data, form), host_id: text(form, 'place') ? host : null });
+      await db.update('parties', current.id, resolveWhere(form));
       await done();
     },
   });
-  wireWhere(data, dialog, (owner) => { host = owner; });
+  wireWhere(dialog);
 }
 
 export function partyForm(data: Data, current: Party, done: () => Promise<void>): void {
@@ -120,7 +82,6 @@ export function partyForm(data: Data, current: Party, done: () => Promise<void>)
     body: `<label>Date<input type="date" name="day" required value="${current.day}"></label>
       <label>Heure<input type="time" name="starts_at" value="${current.starts_at?.slice(0, 5) ?? ''}"></label>
       ${whereFields(data, current)}
-      <label>Hôte<select name="host">${options([['', 'À décider'], ...people(data)], current.host_id ?? '')}</select></label>
       <label>Petit mot<textarea name="note" maxlength="300">${esc(current.note)}</textarea></label>
       <button type="button" data-cancel>${icon(current.cancelled ? 'check' : 'close')}${current.cancelled ? 'Rétablir la soirée' : 'Annuler la soirée'}</button>`,
     submit: 'Enregistrer',
@@ -128,15 +89,14 @@ export function partyForm(data: Data, current: Party, done: () => Promise<void>)
       await db.update('parties', current.id, {
         day: text(form, 'day'),
         starts_at: optional(form, 'starts_at'),
-        ...await resolveWhere(data, form),
-        host_id: optional(form, 'host'),
+        ...resolveWhere(form),
         note: text(form, 'note'),
       });
       await done();
     },
     danger: { label: 'Supprimer la soirée', confirm: 'Supprimer définitivement cette soirée et son menu ?', run: async () => { await db.remove('parties', current.id); location.hash = '#/'; } },
   });
-  wireWhere(data, dialog, (owner) => { dialog.querySelector<HTMLSelectElement>('[name=host]')!.value = owner; });
+  wireWhere(dialog);
   dialog.querySelector('[data-cancel]')!.addEventListener('click', () => {
     db.update('parties', current.id, { cancelled: !current.cancelled }).then(() => { dialog.remove(); return done(); }).catch(fail);
   });
@@ -154,18 +114,29 @@ function priceOptions(item: Partial<Item>): [string, string][] {
   return [['', 'Non précisé'], ...RANGES, ...(known ? [] : [[key, 'Prix déjà saisi'] as [string, string]])];
 }
 
+const UNIT_LOOK: Record<Unit, [IconName, string]> = {
+  personnes: ['users', 'personnes'], bouteilles: ['wine', 'bouteilles'], grammes: ['weight', 'grammes'], pieces: ['box', 'pièces'],
+};
+
+function unitPicker(category: string, selected: Unit | null | undefined): string {
+  const base: Unit[] = category === 'boissons' ? ['personnes', 'bouteilles'] : ['personnes', 'grammes'];
+  const list = selected && !base.includes(selected) && category !== 'boissons' && selected !== 'bouteilles' ? [...base, selected] : base;
+  const chosen = selected && list.includes(selected) ? selected : 'personnes';
+  return list.map((unit) => `<label><input type="radio" name="unit" value="${unit}"${unit === chosen ? ' checked' : ''}><span>${icon(UNIT_LOOK[unit][0], 18)}${UNIT_LOOK[unit][1]}</span></label>`).join('');
+}
+
 export function itemForm(data: Data, partyId: string, start: Partial<Item>, done: () => Promise<void>): void {
   const id = start.id;
-  sheet({
+  const dialog = sheet({
     title: id ? 'Modifier' : 'Ajouter au menu',
     body: `<label>Quoi<input name="name" maxlength="60" required autocomplete="off" value="${esc(start.name ?? '')}"></label>
       ${id
         ? `<label>Catégorie<select name="category">${options(CATEGORIES.map(([key, name]): [string, string] => [key, name]), start.category ?? 'autre')}</select></label>
       <label>Qui s'en occupe<select name="who">${options([['', 'À prendre'], ...people(data)], start.profile_id ?? '')}</select></label>`
         : '<label class="check"><input type="checkbox" name="open">Je ne m\'en charge pas, à prendre par quelqu\'un</label>'}
-      <div class="pair"><label>Quantité<input type="number" name="qty" min="0" step="any" inputmode="decimal" value="${start.qty ?? ''}"></label>
-      <label>Unité<select name="unit">${options(UNITS, start.unit ?? 'personnes')}</select></label></div>
-      <label>Prix, facultatif<select name="price">${options(priceOptions(start), priceKey(start))}</select></label>`,
+      <label>Quantité<input type="number" name="qty" min="0" step="any" inputmode="decimal" value="${start.qty ?? ''}"></label>
+      <div class="units" data-units>${unitPicker(start.category ?? 'autre', start.unit)}</div>
+      <label>Prix<select name="price">${options(priceOptions(start), priceKey(start))}</select></label>`,
     submit: id ? 'Enregistrer' : 'Ajouter',
     save: async (form) => {
       const [min, max] = text(form, 'price').split(':').map((v) => (v ? Number(v) : null));
@@ -182,6 +153,10 @@ export function itemForm(data: Data, partyId: string, start: Partial<Item>, done
       await done();
     },
     danger: id ? { label: 'Retirer du menu', confirm: `Retirer « ${start.name} » ?`, run: async () => { await db.remove('items', id); await done(); } } : undefined,
+  });
+  dialog.querySelector<HTMLSelectElement>('[name=category]')?.addEventListener('change', (e) => {
+    const picked = dialog.querySelector<HTMLInputElement>('[name=unit]:checked')?.value as Unit | undefined;
+    dialog.querySelector('[data-units]')!.innerHTML = unitPicker((e.target as HTMLSelectElement).value, picked);
   });
 }
 
