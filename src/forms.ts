@@ -1,4 +1,5 @@
 import * as db from './db';
+import { classics, forget, keep, type Classic } from './classics';
 import type { Data, Item, Party, Place, Profile, Unit } from './db';
 import { label, today } from './dates';
 import { icon, type IconName } from './icons';
@@ -111,21 +112,31 @@ function unitPicker(category: string, selected: Unit | null | undefined): string
   return list.map((unit) => `<label><input type="radio" name="unit" value="${unit}"${unit === chosen ? ' checked' : ''}><span>${icon(UNIT_LOOK[unit][0], 18)}${UNIT_LOOK[unit][1]}</span></label>`).join('');
 }
 
+function classicsRow(category: string | undefined): string {
+  const list = classics().filter((c) => c.category === category);
+  if (!list.length) return '';
+  return `<div class="classics"><small>Mes classiques</small><div class="fav-list">${list.map((c) =>
+    `<span class="fav"><button type="button" data-classic="${esc(c.name)}">${icon('star', 14)}${esc(c.name)}</button><button type="button" class="x" data-forget="${esc(c.name)}" aria-label="Retirer ${esc(c.name)} des classiques">${icon('close', 12)}</button></span>`).join('')}</div></div>`;
+}
+
 export function itemForm(data: Data, partyId: string, start: Partial<Item>, done: () => Promise<void>): void {
   const id = start.id;
   const dialog = sheet({
     title: id ? 'Modifier' : 'Ajouter au menu',
     body: `${id
-        ? `<label>Quoi<input name="name" maxlength="60" required autocomplete="off" value="${esc(start.name ?? '')}"></label>`
-        : '<label>Quoi<textarea name="name" rows="2" required placeholder="Un produit par ligne"></textarea></label>'}
-      ${id
-        ? `<label>Catégorie<select name="category">${options(CATEGORIES.map(([key, name]): [string, string] => [key, name]), start.category ?? 'autre')}</select></label>
+        ? `<label>Quoi<input name="name" maxlength="60" required autocomplete="off" value="${esc(start.name ?? '')}"></label>
+      <label>Catégorie<select name="category">${options(CATEGORIES.map(([key, name]): [string, string] => [key, name]), start.category ?? 'autre')}</select></label>
       <label>Qui s'en occupe<select name="who">${options([['', 'À prendre'], ...people(data)], start.profile_id ?? '')}</select></label>`
-        : `<div class="units mode"><label><input type="radio" name="mode" value="bring" checked><span>${icon('hand', 18)}J'apporte</span></label><label><input type="radio" name="mode" value="ask"><span>${icon('users', 18)}Je demande</span></label></div>`}
-      <div class="qtyrow"><label>Quantité<input name="qty" maxlength="40" autocomplete="off" value="${esc(start.qty ?? '')}"></label>
-      <div class="units" data-units>${unitPicker(start.category ?? 'autre', start.unit)}</div></div>
-      <label>Prix<select name="price">${options(priceOptions(start), priceKey(start))}</select></label>
-      <label>Note<textarea name="note" maxlength="300" rows="2">${esc(start.note ?? '')}</textarea></label>`,
+        : `<div class="units mode"><label><input type="radio" name="mode" value="bring" checked><span>${icon('hand', 20)}J'apporte</span></label><label><input type="radio" name="mode" value="ask"><span>${icon('users', 20)}Je demande</span></label></div>
+      ${classicsRow(start.category)}
+      <label class="big">Quoi ?<textarea name="name" rows="2" required placeholder="Chips&#10;Olives&#10;Jus de pomme"></textarea><small class="hint">Un produit par ligne, ils seront ajoutés séparément</small></label>`}
+      <details class="more"${id ? ' open' : ''}><summary>${icon('plus', 16)}Détails <small>quantité, prix, note</small></summary>
+        <div class="qtyrow"><label>Quantité<input name="qty" maxlength="40" autocomplete="off" placeholder="Ex : 2 paquets" value="${esc(start.qty ?? '')}"></label>
+        <div class="units" data-units>${unitPicker(start.category ?? 'autre', start.unit)}</div></div>
+        <label>Prix<select name="price">${options(priceOptions(start), priceKey(start))}</select></label>
+        <label>Note<textarea name="note" maxlength="300" rows="2" placeholder="Ex : sans gluten">${esc(start.note ?? '')}</textarea></label>
+      </details>
+      <label class="check keep"><input type="checkbox" name="keep">${icon('star', 18)}Garder dans mes classiques</label>`,
     submit: id ? 'Enregistrer' : 'Ajouter',
     save: async (form) => {
       const [min, max] = text(form, 'price').split(':').map((v) => (v ? Number(v) : null));
@@ -138,11 +149,39 @@ export function itemForm(data: Data, partyId: string, start: Partial<Item>, done
         profile_id: id ? optional(form, 'who') : text(form, 'mode') === 'ask' ? null : start.profile_id,
         qty, unit: form.has('unit') ? text(form, 'unit') : null, price_min: min ?? null, price_max: max ?? null, note: text(form, 'note'),
       };
+      if (form.has('keep')) {
+        for (const name of names) keep({ name, category: row.category as Classic['category'], qty: row.qty, unit: row.unit as Unit | null, price_min: row.price_min, price_max: row.price_max, note: row.note });
+      }
       if (id) await db.update('items', id, { ...row, name: names[0] });
       else for (const name of names) await db.insert('items', { ...row, name });
       await done();
     },
     danger: id ? { label: 'Retirer du menu', confirm: `Retirer « ${start.name} » ?`, run: async () => { await db.remove('items', id); await done(); } } : undefined,
+  });
+  dialog.addEventListener('click', (e) => {
+    const target = e.target as HTMLElement;
+    const add = target.closest<HTMLElement>('[data-classic]');
+    const drop = target.closest<HTMLElement>('[data-forget]');
+    const pick = (name: string) => classics().find((c) => c.category === start.category && c.name === name);
+    if (drop) {
+      const found = pick(drop.dataset.forget!);
+      if (found) forget(found);
+      drop.closest('.fav')!.remove();
+      if (!dialog.querySelector('.fav')) dialog.querySelector('.classics')?.remove();
+      return;
+    }
+    if (!add) return;
+    const found = pick(add.dataset.classic!);
+    if (!found) return;
+    const field = dialog.querySelector<HTMLTextAreaElement>('textarea[name=name]')!;
+    const empty = !field.value.trim() && !dialog.querySelector<HTMLInputElement>('[name=qty]')!.value && !dialog.querySelector<HTMLTextAreaElement>('[name=note]')!.value;
+    field.value = field.value.trim() ? `${field.value.trim()}\n${found.name}` : found.name;
+    if (!empty) return;
+    dialog.querySelector<HTMLInputElement>('[name=qty]')!.value = found.qty ?? '';
+    dialog.querySelector<HTMLTextAreaElement>('[name=note]')!.value = found.note;
+    dialog.querySelector<HTMLSelectElement>('[name=price]')!.value = priceKey(found);
+    dialog.querySelectorAll<HTMLInputElement>('[name=unit]').forEach((r) => { r.checked = r.value === found.unit; r.dataset.was = r.checked ? '1' : ''; });
+    if (found.qty || found.note || found.price_min !== null) dialog.querySelector<HTMLDetailsElement>('.more')!.open = true;
   });
   dialog.querySelector<HTMLSelectElement>('[name=category]')?.addEventListener('change', (e) => {
     const picked = dialog.querySelector<HTMLInputElement>('[name=unit]:checked')?.value as Unit | undefined;

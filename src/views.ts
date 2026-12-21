@@ -82,9 +82,9 @@ function itemRow(data: Data, item: Item): string {
   const who = byId(data, item.profile_id);
   const cost = price(item);
   return `<li class="row" data-action="edit-item" data-id="${item.id}" role="button" tabindex="0" aria-label="Modifier ${esc(item.name)}">
-    <span class="what"><strong>${esc(item.name)}</strong>${quantity(item) ? `<small>${quantity(item)}</small>` : ''}${item.note ? `<small class="note">${esc(item.note)}</small>` : ''}</span>
+    <span class="what"><strong>${esc(item.name)}</strong>${item.note ? `<small class="note">${esc(item.note)}</small>` : ''}</span>
     <span class="side">
-      ${cost ? `<span class="tag">${cost}</span>` : ''}
+      ${quantity(item) ? `<span class="tag">${quantity(item)}</span>` : ''}${cost ? `<span class="tag">${cost}</span>` : ''}
       ${who ? ''
         : `<button class="take" data-action="take" data-id="${item.id}">${icon('hand', 16)}Je m'en occupe</button>`}
     </span>
