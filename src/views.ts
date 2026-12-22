@@ -32,8 +32,8 @@ const top = (me: Profile, title: string, back: boolean) => `<nav class="top">
 
 const heading = (party: Party) => party.title || label(party.day);
 
-function row(data: Data, party: Party): string {
-  return `<a class="card row${party.cancelled ? ' off' : ''}" href="#/s/${party.id}">
+function row(data: Data, party: Party, soon = false): string {
+  return `<a class="card row${soon ? ' soon' : ''}${party.cancelled ? ' off' : ''}" href="#/s/${party.id}">
     <span><strong>${esc(heading(party))}</strong><small>${party.cancelled ? 'Annulée' : `${party.title ? `${label(party.day)}, ` : ''}${esc(placeName(data, party))}`}</small></span>
     ${party.cancelled || party.day < today() ? '' : `<span class="badge">${icon('users', 16)}${headcount(data, party.id)}</span>`}
   </a>`;
@@ -58,7 +58,7 @@ export function home(data: Data, me: Profile): string {
     ${featured ? hero(data, featured) : `<button class="hero" data-action="create" data-day="${next}">
       <h2>${label(next)}</h2><span class="button primary">${icon('plus')}Créer la soirée</span></button>`}
     <button class="primary add" data-action="add">${icon('plus')}Ajouter une soirée</button>
-    ${others.length ? `<h3>À venir</h3>${others.map((p) => row(data, p)).join('')}` : ''}
+    ${others.length ? `<h3>À venir</h3>${others.map((p) => row(data, p, true)).join('')}` : ''}
     <a class="button ghost places" href="#/lieux">${icon('house')}Gérer les lieux</a>
     <a class="past" href="#/archives">Voir les précédents</a>`;
 }
