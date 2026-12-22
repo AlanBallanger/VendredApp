@@ -51,7 +51,7 @@ button:disabled { opacity: .5; }
 
 .hero { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 14px; overflow: hidden; text-align: left; text-decoration: none; color: var(--ink); background: var(--tomato); border: var(--line); border-radius: 18px; box-shadow: 6px 6px 0 var(--ink); padding: 20px; font-weight: 500; }
 .hero small { font-weight: 800; font-size: 1rem; }
-.hero h2 { font-size: clamp(2rem, 10vw, 2.7rem); line-height: 1.02; color: var(--paper); text-shadow: 3px 3px 0 var(--ink); overflow-wrap: anywhere; }
+.hero h2 { font-size: clamp(1.7rem, 8.4vw, 2.25rem); line-height: 1.02; color: var(--paper); text-shadow: 3px 3px 0 var(--ink); overflow-wrap: anywhere; }
 .hero p { display: flex; align-items: center; gap: 6px; font-weight: 800; font-size: 1.1rem; }
 .hero .button { font-size: 1.1rem; }
 .faces { display: flex; align-items: center; }

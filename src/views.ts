@@ -42,7 +42,6 @@ function row(data: Data, party: Party): string {
 function hero(data: Data, party: Party): string {
   const coming = data.rsvps.filter((r) => r.party_id === party.id && r.status === 'yes').flatMap((r) => byId(data, r.profile_id) ?? []);
   return `<a class="hero${party.cancelled ? ' off' : ''}" href="#/s/${party.id}">
-    <small>Prochaine soirée</small>
     <h2>${esc(heading(party))}</h2>
     ${party.title ? `<p>${icon('calendar', 18)}${label(party.day)}</p>` : ''}
     <p>${icon('pin', 18)}${party.cancelled ? 'Soirée annulée' : esc(placeName(data, party))}${party.starts_at ? ` à ${hour(party.starts_at)}` : ''}</p>
@@ -57,7 +56,7 @@ export function home(data: Data, me: Profile): string {
   const others = upcoming.filter((p) => p.id !== featured?.id);
   return `${top(me, 'VendredApp', false)}
     ${featured ? hero(data, featured) : `<button class="hero" data-action="create" data-day="${next}">
-      <small>Vendredi prochain</small><h2>${label(next)}</h2><span class="button primary">${icon('plus')}Créer la soirée</span></button>`}
+      <h2>${label(next)}</h2><span class="button primary">${icon('plus')}Créer la soirée</span></button>`}
     <button class="primary add" data-action="add">${icon('plus')}Ajouter une soirée</button>
     ${others.length ? `<h3>À venir</h3>${others.map((p) => row(data, p)).join('')}` : ''}
     <a class="button ghost places" href="#/lieux">${icon('house')}Gérer les lieux</a>
