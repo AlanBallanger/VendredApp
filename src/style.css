@@ -452,3 +452,15 @@ nav.top > div { display: flex; gap: 12px; margin-left: auto; }
 .maker .cats svg { flex: none; }
 
 .units input:checked + span, button.primary { --sticker: #fffaf0; }
+
+/* succès */
+.succes { display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
+.succes .head { display: flex; justify-content: space-between; align-items: center; }
+.succes .medals { display: flex; justify-content: space-between; min-height: 52px; }
+.medals svg { flex: none; }
+svg.locked { filter: grayscale(1); opacity: .4; }
+.trophies { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 6px; list-style: none; margin: 0; padding: 0; text-align: center; }
+.trophies li { display: flex; flex-direction: column; align-items: center; line-height: 1.2; }
+.trophies strong { font-size: .8rem; margin-top: 4px; }
+.trophies small { font-size: .7rem; font-weight: 700; opacity: .7; }
+.card.succes { width: 100%; background: var(--lilac); }

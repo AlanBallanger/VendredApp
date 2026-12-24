@@ -83,18 +83,18 @@ export function taps(): void {
   }, true);
 }
 
-// le fichier contient deux croquements séparés par du silence : on les alterne
+// le fichier contient deux croquements séparés par du silence : on en tire un au hasard
 const CRUNCHES = [1.12, 2.78] as const;
 const bite = new Audio(biteUrl);
 bite.preload = 'auto';
-let bites = 0;
+bite.volume = 0.3;
 let hush = 0;
 
 /** Croc dans la part de pizza. */
 export function crunch(): void {
   if (musicMuted()) return;
   clearTimeout(hush);
-  bite.currentTime = CRUNCHES[bites++ % CRUNCHES.length]!;
+  bite.currentTime = CRUNCHES[Math.floor(Math.random() * CRUNCHES.length)]!;
   bite.play().then(() => { hush = window.setTimeout(() => bite.pause(), 600); }).catch(() => {});
 }
 
@@ -103,8 +103,8 @@ export function pizzaBack(): void {
   if (musicMuted()) return;
   context ??= new AudioContext();
   context.resume().then(() => {
-    tone(0, 240, 760, 0.16, 0.22);
-    tone(0.15, 1319, 1319, 0.25, 0.1);
+    tone(0, 240, 760, 0.16, 0.09);
+    tone(0.15, 1319, 1319, 0.25, 0.04);
   }).catch(() => {});
 }
 

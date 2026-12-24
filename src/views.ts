@@ -207,6 +207,7 @@ export function account(me: Profile): string {
     <div class="showcase">${avatar(me, 170)}<button class="round" data-action="edit-profile" aria-label="Personnaliser ma tête">${icon('edit', 18)}</button></div>
     <h1 class="myname">${esc(me.name)}</h1>
     <div class="stats">${stat('parties', 'soirées')}${stat('dishes', 'plats apportés')}</div>
+    <button class="card mine succes" data-action="badges"><span class="head"><strong>Mes succès</strong><b class="badge">…</b></span><span class="medals"></span></button>
     <button class="card row mine" data-action="classics"><span class="lead"><span class="bubble">${icon('star', 24)}</span><strong>Mes classiques</strong></span>${icon('next', 24)}</button>`;
 }
 

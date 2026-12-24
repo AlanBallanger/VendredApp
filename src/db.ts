@@ -61,11 +61,14 @@ export function watch(onChange: () => void): void {
   client.channel('tout').on('postgres_changes', { event: '*', schema: 'public' }, onChange).subscribe();
 }
 
-export async function stats(profile: string): Promise<{ parties: number; dishes: number }> {
-  const [parties, dishes] = await Promise.all([
-    client.from('rsvps').select('*', { count: 'exact', head: true }).eq('profile_id', profile).eq('status', 'yes'),
-    client.from('items').select('*', { count: 'exact', head: true }).eq('profile_id', profile),
+export async function stats(profile: string): Promise<{ parties: number; dishes: number; yes: string[]; cats: Partial<Record<Category, number>> }> {
+  const [rsvps, items] = await Promise.all([
+    client.from('rsvps').select('party_id').eq('profile_id', profile).eq('status', 'yes'),
+    client.from('items').select('category').eq('profile_id', profile),
   ]);
-  for (const { error } of [parties, dishes]) if (error) throw new Error(error.message);
-  return { parties: parties.count ?? 0, dishes: dishes.count ?? 0 };
+  const yes = (unwrap(rsvps) as { party_id: string }[]).map((r) => r.party_id);
+  const rows = unwrap(items) as { category: Category }[];
+  const cats: Partial<Record<Category, number>> = {};
+  for (const { category } of rows) cats[category] = (cats[category] ?? 0) + 1;
+  return { parties: yes.length, dishes: rows.length, yes, cats };
 }

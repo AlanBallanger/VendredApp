@@ -4,6 +4,7 @@ import './style.css';
 import * as db from './db';
 import type { Category, Data, Status } from './db';
 import { fridays, label, today } from './dates';
+import { badgesSheet, fillBadges } from './badges';
 import { addSheet, classicsForm, itemForm, partyForm, placeForm, profileForm } from './forms';
 import { confetti, intro } from './intro';
 import { music, musicMuted, toggleMusic } from './music';
@@ -39,6 +40,8 @@ function draw(loaded: Data): void {
   else if (page === 'profil') {
     app.innerHTML = views.account(user);
     db.stats(user.id).then((s) => {
+      const card = app.querySelector('.succes');
+      if (card) fillBadges(card, s, loaded.parties);
       for (const [key, value] of Object.entries(s)) app.querySelector(`[data-stat="${key}"]`)?.replaceChildren(String(value));
     }).catch(fail);
   }
@@ -123,6 +126,7 @@ async function act(button: HTMLElement): Promise<void> {
       button.innerHTML = views.musicGlyph();
       button.setAttribute('aria-pressed', String(!musicMuted()));
       return;
+    case 'badges': return badgesSheet();
     case 'classics': return classicsForm();
     case 'create': return create(day!);
     case 'add': return addSheet(loaded, fridays(1)[0]!, create);

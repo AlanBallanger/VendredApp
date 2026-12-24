@@ -39,6 +39,12 @@ const maraca = (x: number, color: string, cls: string) => `<g class="${cls}">
 const MARACAS = potato('#1f9d63', `${moustache}<path d="M44 69q7 9 14 0Z" fill="${INK}"/>`,
   maraca(15, '#ff5533', 'shake-l') + maraca(86, '#3fd69b', 'shake-r'));
 
+// toute la troupe accélère d'un coup (trajet et instruments), sans se désaligner
+function hurry() {
+  mariachiTune();
+  document.querySelectorAll('.mariachi').forEach((el) => el.getAnimations({ subtree: true }).forEach((a) => a.updatePlaybackRate(3)));
+}
+
 // trajet de gauche à droite, montée de 0 à 30°, avec une ondulation
 function parade() {
   const w = innerWidth, h = innerHeight, size = 84, gap = 78;
@@ -57,7 +63,7 @@ function parade() {
     el.className = 'mariachi';
     el.setAttribute('aria-hidden', 'true');
     el.innerHTML = art;
-    el.addEventListener('pointerdown', mariachiTune); // toucher une patate : l'air des mariachis
+    el.addEventListener('pointerdown', hurry); // toucher une patate : l'air des mariachis, et ils pressent le pas
     document.body.append(el);
     el.animate(frames, { duration, delay: i * lag, fill: 'both' }).onfinish = () => el.remove();
   });
