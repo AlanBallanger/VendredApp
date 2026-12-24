@@ -92,9 +92,9 @@ export function partyForm(data: Data, current: Party, done: () => Promise<void>)
   const dialog = sheet({
     title: 'Modifier la soirée',
     body: `<label>Titre<input name="title" maxlength="60" autocomplete="off" placeholder="Ex : Soirée raclette" value="${esc(current.title)}"></label>
-      <label>Date<input type="date" name="day" required value="${current.day}"></label>
-      <label>Heure<input type="time" name="starts_at" value="${current.starts_at?.slice(0, 5) ?? ''}"></label>
       ${whereFields(data, current)}
+      <div class="whenrow"><label>Date<input type="date" name="day" required value="${current.day}"></label>
+      <label>Heure<input type="time" name="starts_at" value="${current.starts_at?.slice(0, 5) ?? ''}"></label></div>
       <label>Note<textarea name="note" maxlength="300">${esc(current.note)}</textarea></label>`,
     extra: `<button type="button" data-cancel>${icon(current.cancelled ? 'check' : 'close')}${current.cancelled ? 'Rétablir la soirée' : 'Annuler la soirée'}</button>`,
     submit: 'Enregistrer',

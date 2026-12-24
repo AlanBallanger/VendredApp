@@ -148,6 +148,14 @@ function trumpet(at: number, freq: number, length: number, volume: number): void
   vibrato.stop(end);
 }
 
+export function maracaShake(): void {
+  if (musicMuted()) return;
+  context ??= new AudioContext();
+  context.resume().then(() => {
+    for (let i = 0; i < 4; i++) noise(i * 0.09, 0.06, i % 2 ? 0.07 : 0.12, 6500, 5500);
+  });
+}
+
 export function mariachiTune(): void {
   if (musicMuted() || Date.now() < singingUntil) return;
   singingUntil = Date.now() + 3000;

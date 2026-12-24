@@ -1,5 +1,5 @@
 // Trois patates mariachi qui traversent l'écran en ondulant : après 20 s, puis toutes les minutes.
-import { mariachiTune } from './sfx';
+import { maracaShake, mariachiTune } from './sfx';
 
 const INK = '#170f33';
 
@@ -69,7 +69,57 @@ function parade() {
   });
 }
 
+// secousse forte : des bandeaux de mariachis sur tout l'écran, un sens sur deux
+function crowd() {
+  mariachiTune();
+  const rows = Math.min(7, Math.floor((innerHeight - 20) / 105));
+  const troupe = Math.ceil(innerWidth / 70) + 2;
+  for (let row = 0; row < rows; row++) {
+    const band = document.createElement('div');
+    band.className = 'band';
+    band.setAttribute('aria-hidden', 'true');
+    band.style.top = `${10 + row * (innerHeight - 20) / rows}px`;
+    band.innerHTML = Array.from({ length: troupe }, (_, i) => [GUITAR, TRUMPET, MARACAS][(i + row) % 3]).join('');
+    document.body.append(band);
+    const out = [`translateX(${-troupe * 70 - 20}px)`, `translateX(${innerWidth + 20}px)`];
+    if (row % 2) out.reverse();
+    band.animate(out.map((transform) => ({ transform })), { duration: 4500 + Math.random() * 1500, delay: row * 120, fill: 'both' })
+      .onfinish = () => band.remove();
+  }
+}
+
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const busy = () => document.hidden || !!document.querySelector('.intro, dialog[open]');
+
+// secouer le téléphone : un peu = maracas, plus = la troupe, très fort = la foule
+function shaking() {
+  let peak = 0, hits = 0, waiting = false, quietUntil = 0;
+  const decide = () => {
+    const force = peak, count = hits;
+    peak = hits = 0;
+    waiting = false;
+    if (count < 3 || busy() || document.querySelector('.band')) return;
+    maracaShake();
+    navigator.vibrate?.(force > 30 ? [80, 40, 80, 40, 160] : 60);
+    if (calm()) return;
+    if (force > 30) crowd();
+    else if (force > 20 && Date.now() > quietUntil) { quietUntil = Date.now() + 6000; mariachiTune(); parade(); }
+  };
+  addEventListener('devicemotion', (e) => {
+    const a = e.acceleration;
+    const force = Math.hypot(a?.x ?? 0, a?.y ?? 0, a?.z ?? 0);
+    if (force < 12) return;
+    peak = Math.max(peak, force);
+    hits++;
+    if (!waiting) { waiting = true; setTimeout(decide, 600); }
+  });
+  // iPhone : l'accès au mouvement se demande pendant un toucher
+  const motion = window.DeviceMotionEvent as unknown as { requestPermission?: () => Promise<string> } | undefined;
+  if (motion?.requestPermission) addEventListener('click', () => { motion.requestPermission!().catch(() => {}); }, { once: true, capture: true });
+}
+
 export function mariachis() {
+  shaking();
   const next = (wait: number) => setTimeout(() => {
     if (!document.hidden && !document.querySelector('.intro') && !matchMedia('(prefers-reduced-motion: reduce)').matches) parade();
     next(60_000);
