@@ -1,4 +1,5 @@
 // Bruitages de l'écran d'arrivée, fabriqués à la volée et calés sur ses animations.
+import biteUrl from './assets/bite.mp3';
 import { musicMuted } from './music';
 
 let context: AudioContext | undefined;
@@ -82,34 +83,19 @@ export function taps(): void {
   }, true);
 }
 
-/** Croc dans la part de pizza : les dents qui cassent la croûte (une pluie de minuscules éclats), puis une petite mâchée. */
+// le fichier contient deux croquements séparés par du silence : on les alterne
+const CRUNCHES = [1.12, 2.78] as const;
+const bite = new Audio(biteUrl);
+bite.preload = 'auto';
+let bites = 0;
+let hush = 0;
+
+/** Croc dans la part de pizza. */
 export function crunch(): void {
   if (musicMuted()) return;
-  context ??= new AudioContext();
-  context.resume().then(() => {
-    const c = context!, rate = c.sampleRate;
-    const buffer = c.createBuffer(1, Math.ceil(rate * 0.34), rate);
-    const samples = buffer.getChannelData(0);
-    // un éclat : quelques millisecondes de bruit qui s'éteint aussitôt
-    const grain = (at: number, ms: number, volume: number) => {
-      const from = Math.floor(at * rate), length = Math.floor(ms / 1000 * rate);
-      for (let i = 0; i < length && from + i < samples.length; i++) samples[from + i]! += (Math.random() * 2 - 1) * volume * (1 - i / length) ** 3;
-    };
-    grain(0, 14, 1); // la croûte cède
-    for (let i = 0; i < 45; i++) { const t = Math.random() ** 1.7 * 0.13; grain(t, 1 + Math.random() * 5, (0.25 + Math.random() * 0.75) * (1 - t / 0.16)); }
-    for (let i = 0; i < 16; i++) grain(0.2 + Math.random() * 0.07, 2 + Math.random() * 5, 0.1 + Math.random() * 0.2); // on mâche
-    const source = c.createBufferSource(), low = c.createBiquadFilter(), high = c.createBiquadFilter(), gain = c.createGain();
-    source.buffer = buffer;
-    high.type = 'highpass';
-    high.frequency.value = 700;
-    low.type = 'lowpass';
-    low.frequency.value = 5200;
-    gain.gain.value = 0.72;
-    source.connect(high).connect(low).connect(gain).connect(c.destination);
-    source.start();
-    tone(0, 150, 65, 0.07, 0.3); // la mâchoire
-    tone(0.2, 120, 70, 0.06, 0.12);
-  }).catch(() => {});
+  clearTimeout(hush);
+  bite.currentTime = CRUNCHES[bites++ % CRUNCHES.length]!;
+  bite.play().then(() => { hush = window.setTimeout(() => bite.pause(), 600); }).catch(() => {});
 }
 
 /** Une nouvelle part arrive : un petit « bloup » qui monte, puis un tintement. */
