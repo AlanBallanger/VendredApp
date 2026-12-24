@@ -1,5 +1,5 @@
 import * as db from './db';
-import { classics, forget, keep, type Classic } from './classics';
+import { classics, forget, keep, rename, type Classic } from './classics';
 import type { Category, Data, Item, Party, Place, Profile, Unit } from './db';
 import { label, today } from './dates';
 import { icon, type IconName } from './icons';
@@ -147,13 +147,18 @@ export function classicsForm(): void {
     body: `<div class="menugrid shelves">${SHELVES.map(([key, text]) => `<section class="card menu ${key}">
       <header><h4>${text}</h4><button type="button" class="round" data-add="${key}" aria-label="Ajouter un classique : ${text}">${icon('plus', 18)}</button></header>
       <ul>${kept.filter((c) => c.category === key).map((c) =>
-        `<li class="fav-row"><strong>${esc(c.name)}</strong><button type="button" data-drop="${key}" data-name="${esc(c.name)}" aria-label="Retirer ${esc(c.name)}">${icon('close', 14)}</button></li>`).join('')}</ul>
+        `<li class="fav-row"><button type="button" class="edit" data-edit="${key}" data-name="${esc(c.name)}" aria-label="Modifier ${esc(c.name)}"><strong>${esc(c.name)}</strong>${icon('edit', 14)}</button><button type="button" data-drop="${key}" data-name="${esc(c.name)}" aria-label="Retirer ${esc(c.name)}">${icon('close', 14)}</button></li>`).join('')}</ul>
     </section>`).join('')}</div>`,
   });
   dialog.addEventListener('click', (e) => {
     const add = (e.target as Element).closest<HTMLElement>('[data-add]');
     const drop = (e.target as Element).closest<HTMLElement>('[data-drop]');
     if (add) classicForm(add.dataset.add as Category, classicsForm);
+    const edit = (e.target as Element).closest<HTMLElement>('[data-edit]');
+    if (edit) {
+      const found = kept.find((c) => c.category === edit.dataset.edit && c.name === edit.dataset.name);
+      if (found) classicForm(found.category, classicsForm, found);
+    }
     if (drop) {
       forget({ category: drop.dataset.drop as Category, name: drop.dataset.name! } as Classic);
       drop.closest('li')!.remove();
@@ -275,16 +280,19 @@ export function dayPicker(create: (day: string) => Promise<void>): void {
   });
 }
 
-export function classicForm(category: Category, done: () => void): void {
+export function classicForm(category: Category, done: () => void, current?: Classic): void {
+  const back = () => { setTimeout(done); }; // après la fermeture de cette fenêtre
   sheet({
-    title: 'Nouveau classique',
-    body: '<label>Quoi ?<input name="name" maxlength="60" required autocomplete="off" placeholder="Ex : Chips"></label>',
-    submit: 'Ajouter',
+    title: current ? 'Modifier le classique' : 'Nouveau classique',
+    body: `<label>Quoi ?<input name="name" maxlength="60" required autocomplete="off" placeholder="Ex : Chips" value="${esc(current?.name ?? '')}"></label>`,
+    submit: current ? 'Enregistrer' : 'Ajouter',
     save: async (form) => {
       const name = text(form, 'name');
       if (!name) throw new Error('Il manque le nom');
-      keep({ name, category, qty: null, unit: null, price_min: null, price_max: null, note: '' });
-      setTimeout(done); // après la fermeture de cette fenêtre
+      if (current) rename(current, name);
+      else keep({ name, category, qty: null, unit: null, price_min: null, price_max: null, note: '' });
+      back();
     },
+    danger: current && { label: 'Supprimer', confirm: `Retirer « ${current.name} » ?`, run: async () => { forget(current); back(); } },
   });
 }

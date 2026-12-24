@@ -30,6 +30,7 @@ button:disabled { opacity: .5; }
 .primary { background: var(--sun); }
 .ghost { background: transparent; color: inherit; border-color: currentColor; box-shadow: none; }
 .danger { color: #b3240c; }
+button.danger, dialog button.danger, dialog .ghost.danger { background: #c62a10; color: #fff; }
 .round { width: 44px; height: 44px; min-height: 44px; flex: none; padding: 0; border: var(--line); border-radius: 50%; background: var(--paper); color: var(--ink); box-shadow: 3px 3px 0 var(--ink); display: inline-flex; align-items: center; justify-content: center; }
 .top { display: flex; align-items: center; gap: 14px; min-height: 52px; }
 .top > a:last-child:not(.round) .avatar { box-shadow: 3px 3px 0 var(--ink); }
@@ -55,9 +56,12 @@ button:disabled { opacity: .5; }
 .hero p { display: flex; align-items: center; gap: 6px; font-weight: 800; font-size: 1.1rem; }
 .hero .button { font-size: 1.1rem; }
 .faces { display: flex; flex-wrap: wrap; align-items: center; row-gap: 6px; }
-.faces .avatar { margin-right: -8px; }
+/* les têtes se chevauchent, d'autant plus qu'il y a du monde : toutes sur une ligne */
+.faces .pile { display: flex; min-width: 0; max-width: 100%; }
+.faces .pile i { flex: 0 1 36px; min-width: 0; display: flex; }
+.faces .pile i:last-child { flex: none; }
 .faces .total { font-weight: 800; }
-.faces .avatar + .total { margin-left: 18px; }
+.faces .pile:not(:empty) + .total { margin-left: 12px; }
 
 .pair { display: flex; gap: 12px; }
 .pair > * { flex: 1; min-width: 0; }
@@ -156,7 +160,6 @@ dialog { width: 100%; max-width: 480px; max-height: 90dvh; margin: auto auto 0; 
 dialog::backdrop { background: #170f33aa; }
 dialog form { display: flex; flex-direction: column; gap: 16px; }
 dialog .ghost { color: var(--ink); }
-dialog .ghost.danger { color: #b3240c; }
 label { display: flex; flex-direction: column; gap: 6px; font-size: .92rem; font-weight: 750; }
 [hidden] { display: none !important; }
 label.check { flex-direction: row; align-items: center; gap: 10px; font-weight: 600; }
@@ -364,7 +367,7 @@ dialog:has(.maker) header button { pointer-events: auto; }
 .cats input:checked + span { background: var(--lilac); }
 .cats input:focus-visible + span { outline: 3px solid var(--blue); }
 .maker .picks.wears { display: none; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; min-height: 106px; align-content: start; }
-.maker:has([value=chapeaux]:checked) .group-chapeaux, .maker:has([value=visage]:checked) .group-visage, .maker:has([value=style]:checked) .group-style, .maker:has([value=humeur]:checked) .group-humeur { display: grid; }
+.maker:has([value=chapeaux]:checked) .group-chapeaux, .maker:has([value=visage]:checked) .group-visage, .maker:has([value=cheveux]:checked) .group-cheveux, .maker:has([value=style]:checked) .group-style, .maker:has([value=humeur]:checked) .group-humeur { display: grid; }
 .maker .picks.wears > label > span { width: 100%; height: 50px; border-radius: 10px; }
 
 /* « Mes classiques » : bouton qui ouvre une fenêtre */
@@ -403,7 +406,7 @@ nav.top > div { display: flex; gap: 12px; margin-left: auto; }
 /* classiques : même organisation que le menu */
 .menugrid .menu li.fav-row { flex-wrap: nowrap; justify-content: space-between; }
 .fav-row strong { min-width: 0; overflow-wrap: anywhere; font-size: 1rem; }
-.fav-row button { flex: none; width: 30px; height: 30px; min-height: 30px; padding: 0; border: 2px solid var(--ink); border-radius: 50%; box-shadow: none; }
+.fav-row button:not(.edit) { flex: none; width: 30px; height: 30px; min-height: 30px; padding: 0; border: 2px solid var(--ink); border-radius: 50%; box-shadow: none; }
 
 /* bouton « Mes classiques » du compte */
 .card.row.mine { background: var(--lilac); min-height: 76px; padding: 12px 18px 12px 14px; }
@@ -411,3 +414,28 @@ nav.top > div { display: flex; gap: 12px; margin-left: auto; }
 .mine .bubble { display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; border: var(--line); border-radius: 50%; background: var(--sun); flex: none; }
 .mine strong { font-family: Bungee, sans-serif; font-weight: 400; font-size: 1.1rem; }
 @media (prefers-reduced-motion: reduce) { .pizza.back { animation: none; } }
+
+/* cinq catégories et trois couleurs sur un écran étroit */
+.maker .cats { gap: 3px; }
+.maker .cats span { font-size: .66rem; padding: 0 2px; }
+.maker .colors { gap: 6px; }
+.maker .colors i { flex: none; width: 22px; height: 22px; }
+.maker .colors button { font-size: .85rem; min-width: 0; padding-inline: 4px; gap: 5px; }
+
+/* giclée de mousse au moment du choc */
+.decor .beers .foam { pointer-events: none; }
+.beers .foam circle { opacity: 0; transform-box: fill-box; transform-origin: center; }
+.beers.clink .foam circle { animation: foam .48s .21s ease-out; }
+@keyframes foam {
+  0% { opacity: 1; transform: translate(0, 0) scale(.3); }
+  55% { opacity: 1; transform: translate(var(--dx), var(--dy)) scale(1); }
+  100% { opacity: 0; transform: translate(calc(var(--dx) * 1.25), calc(var(--dy) + 22px)) scale(.4); }
+}
+@media (prefers-reduced-motion: reduce) { .beers.clink .foam circle { animation: none; } }
+
+.fav-row button.edit { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; justify-content: flex-start; min-height: 36px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; text-align: left; }
+.fav-row button.edit svg { flex: none; opacity: .6; }
+
+/* nombre de participants d'une soirée à venir : une tête de l'app sur fond soleil */
+.badge.guests, .card.row > .badge.guests { flex-direction: row; align-items: center; background: var(--sun); gap: 4px; padding: 0 12px 0 4px; min-height: 38px; box-shadow: 3px 3px 0 var(--ink); }
+.badge.guests svg { flex: none; translate: 0 -2px; }

@@ -82,11 +82,26 @@ export function taps(): void {
   }, true);
 }
 
-/** Croc dans la part de pizza : trois petits craquements. */
+/** Croc dans la part de pizza : la mâchoire qui claque, puis la croûte qui craque en petits éclats. */
 export function crunch(): void {
   if (musicMuted()) return;
   context ??= new AudioContext();
-  context.resume().then(() => [0, 0.07, 0.15].forEach((at) => noise(at, 0.06, 0.3, 2600, 700))).catch(() => {});
+  context.resume().then(() => {
+    tone(0, 190, 70, 0.09, 0.35);
+    // [début, durée, volume, hauteur] : des éclats courts et irréguliers
+    ([[0, 0.022, 0.8, 3200], [0.028, 0.014, 0.5, 4400], [0.047, 0.02, 0.65, 2300], [0.083, 0.012, 0.3, 3800], [0.105, 0.016, 0.22, 2800]] as const)
+      .forEach(([at, length, volume, pitch]) => noise(at, length, volume, pitch, pitch * 0.6));
+  }).catch(() => {});
+}
+
+/** Une nouvelle part arrive : un petit « bloup » qui monte, puis un tintement. */
+export function pizzaBack(): void {
+  if (musicMuted()) return;
+  context ??= new AudioContext();
+  context.resume().then(() => {
+    tone(0, 240, 760, 0.16, 0.22);
+    tone(0.15, 1319, 1319, 0.25, 0.1);
+  }).catch(() => {});
 }
 
 // « La Cucaracha » (air traditionnel) à la trompette, avec maracas
@@ -114,10 +129,10 @@ function trumpet(at: number, freq: number, length: number): void {
 
 export function mariachiTune(): void {
   if (musicMuted() || Date.now() < singingUntil) return;
-  singingUntil = Date.now() + 3600;
+  singingUntil = Date.now() + 2500;
   context ??= new AudioContext();
   context.resume().then(() => {
-    const C = 523.25, D = 587.33, E = 659.25, F = 698.46, A = 880, beat = 0.17;
+    const C = 523.25, D = 587.33, E = 659.25, F = 698.46, A = 880, beat = 0.11;
     // [note, début, durée] en temps
     const notes: [number, number, number][] = [
       [C, 0, 1], [C, 1, 1], [C, 2, 1], [F, 3, 2], [A, 5, 2],

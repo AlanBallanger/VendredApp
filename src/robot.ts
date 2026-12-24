@@ -2,17 +2,27 @@
 // la couleur de la tête reste dans `color` : rien à changer dans la base.
 export const EYES = ['#fffaf0', '#ffcf24', '#ff5533', '#3fd69b', '#5fd4f0', '#ff8ecb', '#a78bfa', '#170f33'];
 
-type Slot = 'tete' | 'yeux' | 'bouche' | 'cou' | 'oreilles';
+type Slot = 'cheveux' | 'tete' | 'yeux' | 'bouche' | 'cou' | 'oreilles';
 const INK = '#170f33';
 const WHITE = '#fffaf0';
-const HAIR = '#2b2350';
+// « %h » dans un dessin = couleur des cheveux choisie
+export const HAIR = '#2b2350';
+export const HAIRS = [HAIR, '#170f33', '#7a4a24', '#b7652f', '#e8432a', '#ffcf24', '#fff1b8', '#c9c6d6', '#ff8ecb', '#5fd4f0'];
 const p = (d: string, fill = 'none', width = 2.2) => `<path d="${d}" fill="${fill}" stroke-width="${width}"/>`;
 const c = (x: number, y: number, r: number, fill = 'none', width = 2.2) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke-width="${width}"/>`;
 
 // repères : tête centrée en (32,38) de rayon 25, yeux en (24.5,34) et (39.5,34)
-export const ACCESSORIES: Record<string, { label: string; slot: Slot; art: string }> = {
+export const ACCESSORIES: Record<string, { label: string; slot: Slot; art: string; back?: string }> = {
   melon: { label: 'Melon', slot: 'tete', art: p('M20 18Q19 1 32 1T44 18Z', HAIR) + p('M11 21Q32 10 53 19Q55 24 49 24Q32 17 15 25Q9 26 11 21Z', HAIR) },
-  houppette: { label: 'Houppette', slot: 'tete', art: p('M11 31C7 15 20 9 30 11C35 2 48 0 50 4C46 6 46 8 48 10C55 12 58 21 55 29C49 20 41 18 33 19C23 20 15 22 11 31Z', HAIR) },
+  plaque: { label: 'Plaquée sur le côté', slot: 'cheveux', art: p('M8 36C5 19 17 10 32 10C49 10 60 21 57 37C54 29 51 26 46 24C37 25 28 23 22 17C19 22 15 25 12 27Q10 31 8 36Z', '%h') + `<path d="M22 17Q20 14 23 11M28 17Q40 21 51 22M27 13Q42 13 52 20" fill="none" stroke="#fff" stroke-width="1.3" opacity=".45"/>` },
+  houppette: { label: 'Houppette', slot: 'cheveux', art: p('M11 31C7 15 20 9 30 11C35 2 48 0 50 4C46 6 46 8 48 10C55 12 58 21 55 29C49 20 41 18 33 19C23 20 15 22 11 31Z', '%h') },
+  court: { label: 'Courte', slot: 'cheveux', art: p('M10 30C12 17 21 11 32 11S52 17 54 30C48 22 40 20 32 20S16 22 10 30Z', '%h') },
+  boucles: { label: 'Bouclée', slot: 'cheveux', art: [[12, 27], [15, 18], [23, 13], [33, 11], [43, 13], [49, 19], [52, 27]].map(([x, y]) => c(x!, y!, 6.5, '%h')).join('') },
+  carre: { label: 'Carré', slot: 'cheveux', back: p('M5 40C2 17 15 9 32 9S62 17 59 40L61 55H45V30H19V55H3Z', '%h'), art: p('M9 31C10 17 20 11 32 11S54 17 55 31C44 23 20 23 9 31Z', '%h') },
+  longue: { label: 'Longue', slot: 'cheveux', back: p('M6 36C4 17 16 9 32 9S60 17 58 36C58 52 66 58 60 66Q50 70 44 62H20Q14 70 4 66C-2 58 6 52 6 36Z', '%h'), art: p('M8 36C7 18 18 11 32 11S57 18 56 36C50 25 39 22 32 14C25 22 14 25 8 36Z', '%h') },
+  chignon: { label: 'Chignon', slot: 'cheveux', art: c(32, 7, 8, '%h') + p('M10 30C12 17 21 11 32 11S52 17 54 30C48 22 40 20 32 20S16 22 10 30Z', '%h') },
+  iroquois: { label: 'Crête', slot: 'cheveux', art: p('M25 22L21 8 29 13 31-2 36 11 45 4 40 22Q32 19 25 22Z', '%h') },
+  crotte: { label: 'Petite crotte', slot: 'tete', art: p('M18 19Q11 12 22 11Q18 4 29 4Q29 -1 37 -3Q34 2 39 5Q49 6 43 11Q55 12 46 19Q32 15 18 19Z', '#8a5427') + p('M23 11Q33 13 43 11M29 4.500Q34 7 39 5', 'none', 1.6) },
   casquette: { label: 'Casquette', slot: 'tete', art: p('M14 23Q14 7 32 7T50 23Q32 17 14 23Z', '#ff5533') + p('M44 20Q56 18 62 25Q54 27 45 24Z', '#ff5533') + c(32, 7, 2, '#ff5533') },
   helice: { label: 'Hélice', slot: 'tete', art: p('M18 20Q18 9 32 9T46 20Q32 15 18 20Z', '#ffcf24') + p('M32 10V4') + p('M32 4q-12-5-12 0t12 0q12-5 12 0t-12 0', '#5fd4f0', 1.8) },
   couronne: { label: 'Couronne', slot: 'tete', art: p('M18 19L15 3l10 8 7-12 7 12 10-8-3 16Q32 13 18 19Z', '#ffcf24') },
@@ -25,13 +35,32 @@ export const ACCESSORIES: Record<string, { label: string; slot: Slot; art: strin
   rondes: { label: 'Lunettes rondes', slot: 'yeux', art: c(23.5, 34, 9.6, 'none', 2) + c(40.5, 34, 9.6, 'none', 2) + p('M14 33l-6 3M50 33l6-3') },
   lunettes: { label: 'Lunettes noires', slot: 'yeux', art: p('M15 28h16v7q-8 9-15 0zM33 28h16l-1 7q-7 9-15 0z', INK) + p('M31 30h2M15 30l-7-2M49 30l7-2') },
   monocle: { label: 'Monocle', slot: 'yeux', art: c(39.5, 34, 10) + p('M46 42q6 8 2 17', 'none', 1.5) },
-  moustache: { label: 'Moustache', slot: 'bouche', art: p('M32 46q-5-5-11 0-4 3-7-1 1 11 11 9 5-1 7-4 2 3 7 4 10 2 11-9-3 4-7 1-6-5-11 0z', HAIR, 1.8) },
-  tetine: { label: 'Tétine', slot: 'bouche', art: `<ellipse cx="32" cy="50" rx="10" ry="6" fill="#ff8ecb"/>` + c(32, 50, 3, WHITE) + p('M28 56q4 7 8 0') },
+  fauxnez: { label: 'Faux nez à lunettes', slot: 'yeux', art: c(23.5, 33, 9.6, 'none', 3) + c(40.5, 33, 9.6, 'none', 3) + p('M14 32l-6 3M50 32l6-3') + p('M29 33C29 39 24 42 25 46Q27 50 32 48Q37 50 39 46C40 42 35 39 35 33Z', '#ffb199', 2) },
+  dents: { label: 'Dents de lapin', slot: 'bouche', art: p('M27.500 50.500h9v6.500q-2.200 2-4.500 0q-2.300 2-4.500 0z', WHITE, 1.6) + p('M32 51v6', 'none', 1.3) },
+  moustache: { label: 'Moustache', slot: 'bouche', art: p('M32 46q-5-5-11 0-4 3-7-1 1 11 11 9 5-1 7-4 2 3 7 4 10 2 11-9-3 4-7 1-6-5-11 0z', '%h', 1.8) },
+  charlot: { label: 'Moustache Charlot', slot: 'bouche', art: p('M28 42h8l2 7q-6 2-12 0z', '%h', 1.6) },
+  tetine: { label: 'Tétine', slot: 'bouche', art: `<circle cx="32" cy="57" r="6.500" fill="none" stroke="${INK}" stroke-width="6.500"/><circle cx="32" cy="57" r="6.500" fill="none" stroke="#ffcf24" stroke-width="2.800"/>` + p('M18 47C18 41 24 41 32 43C40 41 46 41 46 47C46 54 41 56 36 54Q32 52 28 54C23 56 18 54 18 47Z', '#5fd4f0', 2) + c(23, 48, 1.6, INK, 0) + c(41, 48, 1.6, INK, 0) + c(32, 49, 5.2, '#ff8ecb', 2) + p('M29 48q1-2.500 3.500-2.500', 'none', 1.2) },
   noeud: { label: 'Nœud pap', slot: 'cou', art: p('M32 60L19 54v12zM32 60l13-6v12z', '#ff5533') + c(32, 60, 3.5, '#ff5533') },
   casque: { label: 'Casque audio', slot: 'oreilles', art: p('M8 36Q6 9 32 9t24 27', 'none', 4) + p('M3 32h9v16H3zM52 32h9v16h-9z', '#a78bfa') },
+  oeuf: { label: 'Œuf au plat', slot: 'tete', art: p('M11 24C5 17 14 12 20 13C22 4 40 2 43 11C52 8 62 17 53 22C55 28 45 27 42 22C34 16 24 18 20 24C18 30 11 30 11 24Z', WHITE) + c(32, 11, 7, '#ffcf24', 2) + p('M28 9q1-2.500 4-2.500', 'none', 1.3) },
+  champignon: { label: 'Champignon', slot: 'tete', art: p('M8 23C6 8 18 -2 32 -2S58 8 56 23Q44 17 32 17T8 23Z', '#ff3d3d') + c(20, 9, 4, WHITE, 1.6) + c(36, 4, 4.5, WHITE, 1.6) + c(47, 14, 3.5, WHITE, 1.6) },
+  grenouille: { label: 'Grenouille', slot: 'tete', art: p('M13 23C13 10 22 7 32 9C42 7 51 10 51 23Q32 16 13 23Z', '#56c94b') + c(21, 7, 6.5, '#56c94b') + c(43, 7, 6.5, '#56c94b') + c(21, 7, 2.6, INK, 0) + c(43, 7, 2.6, INK, 0) + p('M27 15q5 3 10 0', 'none', 1.6) },
+  cactus: { label: 'Cactus', slot: 'tete', art: `<g transform="translate(0 3)">` + p('M28 16V2q4-7 8 0v14z', '#2fae6a') + p('M28 11h-6q-4 0-4-4V4q2.500-3 5 0v3h5z', '#2fae6a') + p('M36 9h5V6q2.500-3 5 0v3q0 5-5 5h-5z', '#2fae6a') + c(32, -2, 2.8, '#ff8ecb', 1.6) + p('M22 14h20l-3 7H25z', '#c8633a') + '</g>' },
+  ampoule: { label: 'Idée', slot: 'tete', art: p('M32 -2a8 8 0 0 1 4.500 14.600V16h-9v-3.400A8 8 0 0 1 32 -2z', '#ffe45c') + p('M28 16h8v4h-8z', '#c9c6d6', 1.8) + p('M19 4l-5-2M45 4l5-2M20 14l-5 2M44 14l5 2', 'none', 2.2) },
+  poulpe: { label: 'Poulpe', slot: 'tete', art: `<g transform="translate(0 -3)">` + p('M18 16C16 -2 48 -2 46 16C52 17 58 22 56 30Q51 32 51 26Q49 22 44 22Q45 29 39 30Q36 27 39 23Q32 20 25 23Q28 27 25 30Q19 29 20 22Q15 22 13 26Q13 32 8 30C6 22 12 17 18 16Z', '#b56cf0') + c(26, 10, 2.4, INK, 0) + c(38, 10, 2.4, INK, 0) + p('M29 16q3 2 6 0', 'none', 1.5) + '</g>' },
+  entonnoir: { label: 'Entonnoir', slot: 'tete', art: p('M28 0h8v7l12 14H16L28 7z', '#c9c6d6') + p('M14 21h36', 'none', 3.2) + p('M27 13l-4 5', 'none', 1.6) },
+  etoiles: { label: 'Lunettes étoiles', slot: 'yeux', art: [23, 41].map((x) => p(`M${x} 22l3.500 8 8.500 .8-6.500 5.700 2 8.500-7.500-4.500-7.500 4.500 2-8.500-6.500-5.700 8.500-.8z`, '#ffcf24', 2) + c(x, 34, 4, INK, 0)).join('') },
+  pirate: { label: 'Cache-œil', slot: 'yeux', art: p('M9 24L56 40', 'none', 2.4) + p('M31 28h16q1 14-8 15q-9-1-8-15z', INK) },
+  plongee: { label: 'Masque de plongée', slot: 'yeux', art: p('M55 36q7 0 6-10V4', 'none', 6) + `<path d="M55 36q7 0 6-10V4" fill="none" stroke="#ff8a3d" stroke-width="2.600"/>` + `<path d="M13 30q0-6 8-6h22q8 0 8 6v7q0 7-9 7q-6 0-7-4q-3-3-6 0q-1 4-7 4q-9 0-9-7z" fill="#5fd4f0" fill-opacity=".45" stroke-width="3.400"/>` + p('M13 31l-6-2', 'none', 3) },
+  clown: { label: 'Nez de clown', slot: 'bouche', art: c(32, 43, 6.5, '#ff3d3d', 2) + p('M28.500 41q1-2.500 3.500-2.500', 'none', 1.4) },
+  rose: { label: 'Rose', slot: 'bouche', art: p('M24 50Q38 55 54 46', 'none', 2.6) + p('M38 53q5 6 10 1q-6-4-10-1z', '#2fae6a', 1.6) + c(54, 45, 6, '#ff3d6e', 1.8) + p('M52 45q2-3 4 0t-3 2', 'none', 1.3) },
+  fleurs: { label: 'Collier de fleurs', slot: 'cou', art: [[13, 53], [21, 59], [32, 62], [43, 59], [51, 53]].map(([x, y], i) => c(x!, y!, 5.5, ['#ff8ecb', '#ffcf24', '#5fd4f0'][i % 3]!, 1.8) + c(x!, y!, 1.8, WHITE, 1.2)).join('') },
+  chaine: { label: 'Chaîne en or', slot: 'cou', art: p('M11 49Q32 69 53 49', 'none', 6) + `<path d="M11 49Q32 69 53 49" fill="none" stroke="#ffcf24" stroke-width="2.600"/>` + c(32, 61, 6, '#ffcf24', 2) + p('M32 58v6M30 59.500h3.500M30.500 62.500H34', 'none', 1.3) },
+  cravate: { label: 'Cravate', slot: 'cou', art: p('M18 55l14 4-7 8zM46 55l-14 4 7 8z', WHITE, 1.8) + p('M28.500 57h7l-2 4 3.500 4.500-5 3-5-3 3.500-4.500z', '#3b5bff', 2) },
+  cerises: { label: 'Boucles cerises', slot: 'oreilles', art: [8, 56].map((x) => p(`M${x} 37q-1 6-4 9M${x} 37q1 6 4 10`, 'none', 1.6) + c(x - 3.5, 48, 4, '#e8243c', 1.6) + c(x + 3.5, 49, 4, '#e8243c', 1.6)).join('') },
 };
 
-export type Robot = { eyes: string; wears: string[]; mood?: string };
+export type Robot = { eyes: string; wears: string[]; mood?: string; hair?: string };
 
 const EYE_X = [24.5, 39.5] as const;
 // un œil : blanc, iris à la couleur choisie (noir si blanc), pupille et éclat, regard de côté
@@ -47,7 +76,7 @@ const lid = (x: number, left: number, right: number, head: string) => {
 const closed = (x: number) => p(`M${x - 5.500} 34q5.500 5 11 0`);
 const BROWS = p('M17 23L30 28M35 26L46 21', 'none', 3.6);
 
-export const MOODS: Record<string, { label: string; lids?: [number, number][]; brows?: string; eyes?: (color: string) => string; mouth: string }> = {
+export const MOODS: Record<string, { label: string; lids?: [number, number][]; brows?: string; eyes?: (color: string) => string; mouth: string; extra?: string }> = {
   content: { label: 'Content', mouth: 'M27 50q5 4.500 10 0' },
   calme: { label: 'Tranquille', mouth: 'M28 51h8' },
   malin: { label: 'Malin', brows: BROWS, mouth: 'M27 50q6 4 11-2' },
@@ -56,16 +85,19 @@ export const MOODS: Record<string, { label: string; lids?: [number, number][]; b
   blase: { label: 'Blasé', lids: [[33, 33], [33, 33]], mouth: 'M27 51h10' },
   dodo: { label: 'Dodo', eyes: () => closed(EYE_X[0]) + closed(EYE_X[1]), mouth: 'M30 51h4' },
   surpris: { label: 'Surpris', eyes: (color) => EYE_X.map((x) => eye(x, color, 2.6)).join(''), mouth: 'M32 47.500a3 3.800 0 1 0 .1 0Z' },
-  clin: { label: 'Clin d’œil', eyes: (color) => eye(EYE_X[0], color) + closed(EYE_X[1]), mouth: 'M27 49q5 7 10 0Z' },
+  langue: { label: 'Tire la langue', mouth: 'M25 48q7 5 14 0', extra: p('M28 50v6q4 8 9 0v-6q-4 2-9 0z', '#ff6fa5', 1.8) + p('M32.500 52v5', 'none', 1.2) },
+  louche: { label: 'Louche', eyes: () => EYE_X.map((x, i) => `<ellipse cx="${x}" cy="34" rx="7" ry="8" fill="${WHITE}" stroke-width="1.6"/>` + c(x + (i ? -3 : 3), i ? 37 : 32, 2.8, INK, 0)).join(''), mouth: 'M27 51q3-4 5 0t5 0' },
+  hypno: { label: 'Hypnotisé', eyes: () => EYE_X.map((x) => `<ellipse cx="${x}" cy="34" rx="7" ry="8" fill="${WHITE}" stroke-width="1.6"/>` + p(`M${x} 34a1.200 1.200 0 0 1 2.400 0a2.400 2.400 0 0 1-4.800 0a3.600 3.600 0 0 1 7.200 0a4.800 4.800 0 0 1-9.600 0`, 'none', 1.4)).join(''), mouth: 'M26 49h12q-1 8-6 8t-6-8z' },
+  amour: { label: 'Amoureux', eyes: () => EYE_X.map((x) => p(`M${x} 42C${x - 15} 32 ${x - 6} 22 ${x} 30C${x + 6} 22 ${x + 15} 32 ${x} 42Z`, '#ff3d6e', 1.8)).join(''), mouth: 'M26 48q6 10 12 0z' },
 };
 
 export function parseRobot(icon: string): Robot | undefined {
-  const [kind, eyes, wears, , mood] = icon.split(':');
+  const [kind, eyes, wears, , mood, hair] = icon.split(':');
   if (kind !== 'bot') return;
-  return { eyes: /^#[0-9a-f]{6}$/i.test(eyes ?? '') ? eyes! : EYES[0]!, wears: (wears ?? '').split(',').filter((k) => Object.keys(ACCESSORIES).includes(k)), mood: Object.keys(MOODS).includes(mood ?? '') ? mood : 'content' };
+  return { eyes: /^#[0-9a-f]{6}$/i.test(eyes ?? '') ? eyes! : EYES[0]!, wears: (wears ?? '').split(',').filter((k) => Object.keys(ACCESSORIES).includes(k)), mood: Object.keys(MOODS).includes(mood ?? '') ? mood : 'content', hair: /^#[0-9a-f]{6}$/i.test(hair ?? '') ? hair! : HAIR };
 }
 
-export const encodeRobot = ({ eyes, wears, mood = 'content' }: Robot) => `bot:${eyes}:${wears.join(',')}::${mood}`;
+export const encodeRobot = ({ eyes, wears, mood = 'content', hair = HAIR }: Robot) => `bot:${eyes}:${wears.join(',')}::${mood}:${hair}`;
 
 // surnom facultatif de 4 lettres, pour les étiquettes du menu
 export const nickname = (icon: string) => (icon.startsWith('bot:') ? icon.split(':')[3] ?? '' : '');
@@ -76,16 +108,18 @@ export const withNickname = (icon: string, nick: string) => {
   return parts.join(':');
 };
 
-export function robot({ eyes, wears, mood = 'content' }: Robot, head: string, size: number): string {
+export function robot({ eyes, wears, mood = 'content', hair = HAIR }: Robot, head: string, size: number): string {
   const face = MOODS[mood] ?? MOODS.content!;
-  const worn = (slots: Slot[]) => wears.map((k) => ACCESSORIES[k]!).filter((a) => slots.includes(a.slot)).map((a) => a.art).join('');
+  const worn = (slots: Slot[]) => wears.map((k) => ACCESSORIES[k]!).filter((a) => slots.includes(a.slot)).map((a) => a.art).join('').split('%h').join(hair);
+  const back = wears.map((k) => ACCESSORIES[k]!.back ?? '').join('').split('%h').join(hair);
   // tête ronde à plat : ombre portée de l'app, croissant d'ombre et reflet par-dessus la couleur choisie
   return `<svg viewBox="0 -4 64 72" width="${size}" height="${size}" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+    ${back}
     <circle cx="34.5" cy="40.5" r="25" fill="${INK}" stroke="none"/>
     <circle cx="32" cy="38" r="25" fill="${head}"/>
     <path d="M50 21C62 36 56 60 34 62C28 62 23 61 19 59C40 62 55 45 50 21Z" fill="${INK}" opacity=".18" stroke="none"/>
     <path d="M12 33C13 25 18 20 25 17" fill="none" stroke="#fff" stroke-width="3" opacity=".45"/>
     ${face.eyes ? face.eyes(eyes) : EYE_X.map((x, i) => eye(x, eyes) + (face.lids ? lid(x, ...face.lids[i]!, head) : '')).join('')}
-    <path d="${face.mouth}" fill="none"/>
-    ${worn(['cou'])}${worn(['bouche'])}${worn(['yeux'])}${worn(['oreilles'])}${worn(['tete'])}${face.brows ?? ''}</svg>`;
+    <path d="${face.mouth}" fill="none"/>${face.extra ?? ''}
+    ${worn(['cheveux'])}${worn(['cou'])}${worn(['bouche'])}${worn(['yeux'])}${worn(['tete'])}${worn(['oreilles'])}${face.brows ?? ''}</svg>`;
 }

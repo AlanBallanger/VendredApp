@@ -8,7 +8,7 @@ import { addSheet, classicsForm, itemForm, partyForm, placeForm, profileForm } f
 import { confetti, intro } from './intro';
 import { music, musicMuted, toggleMusic } from './music';
 import { mariachis } from './mariachi';
-import { clink, crunch, taps } from './sfx';
+import { clink, crunch, pizzaBack, taps } from './sfx';
 import { closeSheet, esc, fail, toast } from './ui';
 import * as views from './views';
 
@@ -160,11 +160,7 @@ app.addEventListener('click', (e) => {
   if (!beers || beers.classList.contains('clink')) return;
   beers.classList.add('clink');
   clink(); // calé sur le choc, 220 ms après le toucher
-  setTimeout(() => {
-    const box = beers.getBoundingClientRect();
-    celebrate(box.left + box.width / 2, box.top + 30, 30);
-    navigator.vibrate?.(20);
-  }, 220);
+  setTimeout(() => navigator.vibrate?.(20), 220);
   setTimeout(() => beers.classList.remove('clink'), 700);
 });
 
@@ -185,6 +181,7 @@ app.addEventListener('click', (e) => {
       bites.forEach((b) => b.classList.remove('on'));
       pizza.classList.remove('gone');
       pizza.classList.add('back');
+      if (pizza.isConnected) pizzaBack();
     }, 1500);
   }
   crunch();

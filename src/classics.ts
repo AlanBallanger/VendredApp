@@ -26,3 +26,10 @@ export function keep(entry: Classic): void {
 export function forget(entry: Classic): void {
   localStorage.setItem(KEY, JSON.stringify(classics().filter((c) => !same(c, entry))));
 }
+
+// change le nom sans toucher à sa place ni au reste (quantité, note)
+export function rename(entry: Classic, name: string): void {
+  const next = { ...entry, name };
+  const list = classics().filter((c) => same(c, entry) || !same(c, next)).map((c) => (same(c, entry) ? next : c));
+  localStorage.setItem(KEY, JSON.stringify(list));
+}

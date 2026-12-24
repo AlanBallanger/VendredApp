@@ -1,10 +1,10 @@
 // Choix d'une couleur : une petite fenêtre avec la tête, un cercle chromatique et les couleurs prédéfinies.
 import { icon } from './icons';
-import { EYES } from './robot';
+import { EYES, HAIRS } from './robot';
 
 export const HEADS = ['#ff7a59', '#ffc94d', '#7bd88f', '#4fd1c5', '#6aa9ff', '#a78bfa', '#f472b6', '#ff6b81'];
-const PRESETS: Record<string, string[]> = { color: HEADS, eyes: EYES };
-const TITLES: Record<string, string> = { color: 'Couleur de la tête', eyes: 'Couleur des yeux' };
+const PRESETS: Record<string, string[]> = { color: HEADS, eyes: EYES, hair: HAIRS };
+const TITLES: Record<string, string> = { color: 'Couleur de la tête', eyes: 'Couleur des yeux', hair: 'Couleur des cheveux' };
 
 export const colorButton = (name: string, text: string, color: string) =>
   `<button type="button" data-color="${name}"><i style="background:${color}"></i>${text}</button>`;

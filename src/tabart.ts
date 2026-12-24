@@ -19,5 +19,5 @@ const head = (color: string, mood: string, x: number, y: number) => robot({ eyes
 export const TAB_ART = {
   infos: art(`<g transform="rotate(-7 32 32)">${shadowed(sheet)}${list}</g>`),
   menu: art(shadowed(slice) + toppings),
-  guests: `<svg viewBox="0 0 76 46" width="63" height="38" aria-hidden="true">${head('#6aa9ff', 'content', -1, 9)}${head('#f472b6', 'clin', 43, 9)}${head('#7bd88f', 'content', 21, 1)}</svg>`,
+  guests: `<svg viewBox="0 0 76 46" width="63" height="38" aria-hidden="true">${head('#6aa9ff', 'content', -1, 9)}${head('#f472b6', 'content', 43, 9)}${head('#7bd88f', 'content', 21, 1)}</svg>`,
 };

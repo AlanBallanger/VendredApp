@@ -3,7 +3,7 @@ import type { Category, Data, Item, Party, Profile, Status, Unit } from './db';
 import { fridays, hour, label, today, parse } from './dates';
 import { icon, type IconName } from './icons';
 import { colorBox, colorButton, HEADS, onColor } from './wheel';
-import { ACCESSORIES, encodeRobot, EYES, MOODS, nickname, parseRobot, robot } from './robot';
+import { ACCESSORIES, encodeRobot, EYES, HAIR, MOODS, nickname, parseRobot, robot } from './robot';
 import { avatar, esc } from './ui';
 import { TAB_ART } from './tabart';
 
@@ -46,7 +46,7 @@ const heading = (party: Party) => party.title || label(party.day);
 function row(data: Data, party: Party, soon = false): string {
   return `<a class="card row${soon ? ' soon' : ''}${party.cancelled ? ' off' : ''}" href="#/s/${party.id}">
     <span><strong>${esc(heading(party))}</strong><small>${party.cancelled ? 'Annulée' : `${party.title ? `${label(party.day)}, ` : ''}${placeHtml(data, party)}`}</small></span>
-    ${party.cancelled || party.day < today() ? '' : `<span class="badge">${icon('users', 16)}${headcount(data, party.id)}</span>`}
+    ${party.cancelled || party.day < today() ? '' : `<span class="badge guests">${robot({ eyes: EYES[0]!, wears: [] }, '#5fd4f0', 30)}${headcount(data, party.id)}</span>`}
   </a>`;
 }
 
@@ -63,7 +63,7 @@ function hero(data: Data, party: Party): string {
     <h2>${esc(heading(party))}</h2>
     ${party.title ? `<p>${icon('calendar', 18)}${label(party.day)}</p>` : ''}
     <p>${icon('pin', 18)}${party.cancelled ? 'Soirée annulée' : placeHtml(data, party)}${party.starts_at ? ` à ${hour(party.starts_at)}` : ''}</p>
-    <div class="faces">${coming.slice(0, 7).map((p) => avatar(p, 54)).join('')}<span class="total">${count(headcount(data, party.id))}</span></div>
+    <div class="faces"><span class="pile">${coming.map((p) => `<i>${avatar(p, coming.length > 8 ? 46 : 54)}</i>`).join('')}</span><span class="total">${count(headcount(data, party.id))}</span></div>
     <span class="button primary">Voir la soirée${icon('next')}</span>
   </a>`;
 }
@@ -124,7 +124,10 @@ const PIZZA = `<svg class="pizza" viewBox="0 0 120 120" width="120" height="120"
   <g class="slice" mask="url(#bites)" stroke="#170f33" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M14 40 Q60 6 106 40 L60 112 Z" fill="#ffcf24"/><path d="M14 40 Q60 6 106 40" fill="none" stroke-width="12" stroke="#d98a1c"/><path d="M14 40 Q60 6 106 40" fill="none"/><circle cx="48" cy="52" r="9" fill="#ff5533"/><circle cx="72" cy="58" r="8" fill="#ff5533"/><circle cx="60" cy="82" r="7" fill="#ff5533"/></g></svg>`;
 
 const mug = (x: number, rotate: number) => `<g transform="translate(${x} 40) rotate(${rotate} 40 70)" stroke="#170f33" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M70 40 h18 a8 8 0 0 1 8 8 v28 a8 8 0 0 1 -8 8 h-18" fill="none" stroke-width="7"/><path d="M12 36 h58 v76 a6 6 0 0 1 -6 6 h-46 a6 6 0 0 1 -6 -6 z" fill="#ffcf24"/><path d="M12 36 h58 v18 h-58 z" fill="#fffaf0"/><circle cx="22" cy="30" r="14" fill="#fffaf0"/><circle cx="42" cy="24" r="16" fill="#fffaf0"/><circle cx="62" cy="30" r="14" fill="#fffaf0"/><path d="M26 66 v34 M44 66 v34 M60 66 v34" fill="none" stroke-width="4" stroke="#d98a1c"/></g>`;
-const BEERS = `<svg class="beers" viewBox="0 0 200 160" width="170" height="136"><g class="mug-l">${mug(0, -10)}</g><g class="mug-r">${mug(70, 8)}</g></svg>`;
+// mousse qui gicle au choc : [dx, dy, rayon]
+const FOAM = ([[-52, -30, 7], [-34, -52, 9], [-14, -66, 6], [4, -48, 11], [18, -70, 7], [34, -46, 8], [52, -28, 6], [-22, -26, 8], [24, -22, 9], [-44, -6, 5], [46, -4, 5]] as const)
+  .map(([x, y, r]) => `<circle cx="96" cy="48" r="${r}" style="--dx:${x}px;--dy:${y}px"/>`).join('');
+const BEERS = `<svg class="beers" viewBox="0 0 200 160" width="170" height="136"><g class="mug-l">${mug(0, -10)}</g><g class="mug-r">${mug(70, 8)}</g><g class="foam" fill="#fff" stroke="#170f33" stroke-width="3">${FOAM}</g></svg>`;
 
 export function party(data: Data, me: Profile, current: Party, tab: Tab, editing: boolean): string {
   const place = data.places.find((p) => p.id === current.place_id);
@@ -215,7 +218,7 @@ export function profiles(data: Data, me: Profile | undefined): string {
 }
 
 // accessoires rangés par catégorie, une seule affichée à la fois
-const GROUPS: [string, string, string[]][] = [['chapeaux', 'Chapeaux', ['tete']], ['visage', 'Visage', ['yeux', 'bouche']], ['style', 'Accessoires', ['cou', 'oreilles']], ['humeur', 'Expressions', []]];
+const GROUPS: [string, string, string[]][] = [['chapeaux', 'Chapeaux', ['tete']], ['visage', 'Visage', ['yeux', 'bouche']], ['cheveux', 'Cheveux', ['cheveux']], ['style', 'Accessoires', ['cou', 'oreilles']], ['humeur', 'Expressions', []]];
 
 export function profileFields(current: Profile | undefined): string {
   const pick = <T>(list: T[]) => list[Math.floor(Math.random() * list.length)]!;
@@ -226,8 +229,8 @@ export function profileFields(current: Profile | undefined): string {
     <input type="hidden" name="icon" value="${encodeRobot(look)}">
     <div class="names"><label>Prénom<input name="name" maxlength="24" required autocomplete="off" value="${esc(current?.name ?? '')}"></label>
     <label>Surnom<input name="nick" maxlength="4" autocomplete="off" value="${esc(nickname(current?.icon ?? ''))}"></label></div>
-    <input type="hidden" name="color" value="${head}"><input type="hidden" name="eyes" value="${look.eyes}">
-    <div class="colors">${colorButton('color', 'Tête', head)}${colorButton('eyes', 'Yeux', look.eyes)}</div>
+    <input type="hidden" name="color" value="${head}"><input type="hidden" name="eyes" value="${look.eyes}"><input type="hidden" name="hair" value="${look.hair ?? HAIR}">
+    <div class="colors">${colorButton('color', 'Tête', head)}${colorButton('eyes', 'Yeux', look.eyes)}${colorButton('hair', 'Cheveux', look.hair ?? HAIR)}</div>
     ${colorBox()}
     <div class="cats" role="radiogroup" aria-label="Accessoires">${GROUPS.map(([key, text], i) =>
       `<label class="cat-${key}"><input type="radio" name="cat" value="${key}"${i ? '' : ' checked'}><span>${text}</span></label>`).join('')}</div>
@@ -242,7 +245,7 @@ export function profileFields(current: Profile | undefined): string {
 function refresh(maker: Element): void {
   const value = (name: string) => maker.querySelector<HTMLInputElement>(`input[name="${name}"]`)!.value;
   const wears = [...maker.querySelectorAll<HTMLInputElement>('input[name="wear"]:checked')].map((i) => i.value);
-  const look = { eyes: value('eyes'), wears, mood: maker.querySelector<HTMLInputElement>('input[name="mood"]:checked')!.value };
+  const look = { eyes: value('eyes'), wears, mood: maker.querySelector<HTMLInputElement>('input[name="mood"]:checked')!.value, hair: value('hair') };
   maker.querySelector<HTMLInputElement>('input[name="icon"]')!.value = encodeRobot(look);
   maker.querySelector('.preview')!.innerHTML = robot(look, value('color'), 118);
   maker.querySelector('.mini')!.innerHTML = robot(look, value('color'), 84);
@@ -255,6 +258,9 @@ document.addEventListener('change', (e) => {
   if (!maker) return;
   if (input.name === 'wear' && input.checked) {
     maker.querySelectorAll<HTMLInputElement>(`[data-slot="${input.dataset.slot}"]`).forEach((other) => { other.checked = other === input; });
+    // cette moustache et cette coupe ne se combinent pas
+    const clash = { charlot: 'plaque', plaque: 'charlot' }[input.value];
+    if (clash) maker.querySelector<HTMLInputElement>(`input[name="wear"][value="${clash}"]`)!.checked = false;
   }
   refresh(maker);
 });
