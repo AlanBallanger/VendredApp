@@ -5,6 +5,7 @@ import { label, today } from './dates';
 import { icon, type IconName } from './icons';
 import { esc, fail, options, sheet, avatar } from './ui';
 import { profileFields } from './views';
+import { withNickname } from './robot';
 
 const text = (form: FormData, key: string) => String(form.get(key) ?? '').trim();
 const optional = (form: FormData, key: string) => text(form, key) || null;
@@ -12,11 +13,11 @@ const people = (data: Data): [string, string][] => data.profiles.map((p) => [p.i
 
 export function profileForm(current: Profile | undefined, done: (id: string) => Promise<void>): void {
   sheet({
-    title: current ? 'Mon profil' : 'Nouveau profil',
+    title: '',
     body: profileFields(current),
     submit: 'Valider',
     save: async (form) => {
-      const row = { name: text(form, 'name'), icon: text(form, 'icon'), color: text(form, 'color') };
+      const row = { name: text(form, 'name'), icon: withNickname(text(form, 'icon'), text(form, 'nick')), color: text(form, 'color') };
       if (!row.name) throw new Error('Il manque un prénom');
       if (current) await db.update('profiles', current.id, row);
       await done(current?.id ?? await db.insert('profiles', row));
@@ -91,18 +92,6 @@ export function partyForm(data: Data, current: Party, done: () => Promise<void>)
   });
 }
 
-const RANGES: [string, string][] = [
-  ['0:5', '0-5 €'], ['5:10', '5-10 €'], ['10:20', '10-20 €'], ['20:30', '20-30 €'],
-  ['30:50', '30-50 €'], ['50:75', '50-75 €'], ['75:100', '75-100 €'], ['100:', '100+ €'],
-];
-const priceKey = (item: Partial<Item>) => (item.price_min == null && item.price_max == null ? '' : `${item.price_min ?? ''}:${item.price_max ?? ''}`);
-
-function priceOptions(item: Partial<Item>): [string, string][] {
-  const key = priceKey(item);
-  const known = !key || RANGES.some(([value]) => value === key);
-  return [['', 'Non précisé'], ...RANGES, ...(known ? [] : [[key, 'Prix déjà saisi'] as [string, string]])];
-}
-
 const UNIT_LOOK: Record<Unit, [IconName, string]> = {
   personnes: ['users', 'pers.'], bouteilles: ['wine', 'bout.'], grammes: ['weight', 'gr.'], pieces: ['box', 'pièces'],
 };
@@ -114,11 +103,38 @@ function unitPicker(category: string, selected: Unit | null | undefined): string
   return list.map((unit) => `<label><input type="radio" name="unit" value="${unit}"${unit === chosen ? ' checked' : ''}><span>${icon(UNIT_LOOK[unit][0], 18)}${UNIT_LOOK[unit][1]}</span></label>`).join('');
 }
 
+const star = (name: string) => `<span class="fav"><button type="button" data-classic="${esc(name)}">${icon('star', 14)}${esc(name)}</button><button type="button" class="x" data-forget="${esc(name)}" aria-label="Retirer ${esc(name)} des classiques">${icon('close', 12)}</button></span>`;
+const NO_CLASSIC = '<p class="hint">Rien ici pour l\'instant : coche « Garder dans mes classiques » en bas pour les retrouver.</p>';
+
+// bouton qui ouvre les classiques de la catégorie dans une fenêtre par-dessus la fiche d'ajout
 function classicsRow(category: string | undefined): string {
   const list = classics().filter((c) => c.category === category);
-  if (!list.length) return '<div class="classics"><small>Mes classiques</small><p class="hint">Rien ici pour l\'instant : coche « Garder dans mes classiques » en bas pour les retrouver.</p></div>';
-  return `<div class="classics"><small>Mes classiques</small><div class="fav-list">${list.map((c) =>
-    `<span class="fav"><button type="button" data-classic="${esc(c.name)}">${icon('star', 14)}${esc(c.name)}</button><button type="button" class="x" data-forget="${esc(c.name)}" aria-label="Retirer ${esc(c.name)} des classiques">${icon('close', 12)}</button></span>`).join('')}</div></div>`;
+  return `<button type="button" class="classics" data-open-classics>${icon('star', 18)}Mes classiques</button>
+    <dialog class="picker"><header><h2>Mes classiques</h2><button type="button" class="round" data-close-picker aria-label="Fermer">${icon('close')}</button></header>
+      ${list.length ? `<div class="fav-list">${list.map((c) => star(c.name)).join('')}</div>` : NO_CLASSIC}</dialog>`;
+}
+
+const SHELVES: [Category, string][] = [['apero', 'Apéro'], ['boissons', 'Boissons'], ['plats', 'Plats'], ['desserts', 'Desserts'], ['autre', 'Autre']];
+
+export function classicsForm(): void {
+  const kept = classics();
+  const dialog = sheet({
+    title: 'Mes classiques',
+    body: `<div class="shelves">${SHELVES.map(([key, text]) => `<div class="shelf">
+      <header><strong>${text}</strong><button type="button" class="round" data-add="${key}" aria-label="Ajouter un classique : ${text}">${icon('plus', 16)}</button></header>
+      <div class="fav-list">${kept.filter((c) => c.category === key).map((c) =>
+        `<span class="fav"><button type="button">${esc(c.name)}</button><button type="button" class="x" data-drop="${key}" data-name="${esc(c.name)}" aria-label="Retirer ${esc(c.name)}">${icon('close', 12)}</button></span>`).join('')}</div>
+    </div>`).join('')}</div>`,
+  });
+  dialog.addEventListener('click', (e) => {
+    const add = (e.target as Element).closest<HTMLElement>('[data-add]');
+    const drop = (e.target as Element).closest<HTMLElement>('[data-drop]');
+    if (add) classicForm(add.dataset.add as Category, classicsForm);
+    if (drop) {
+      forget({ category: drop.dataset.drop as Category, name: drop.dataset.name! } as Classic);
+      drop.closest('.fav')!.remove();
+    }
+  });
 }
 
 const ADD_TITLES: Record<string, string> = {
@@ -140,11 +156,10 @@ export function itemForm(data: Data, partyId: string, start: Partial<Item>, done
         <div class="more-body">
         <div class="qtyrow"><label>Quantité<input name="qty" maxlength="40" autocomplete="off" value="${esc(start.qty ?? '')}"></label>
         <div class="units" data-units>${unitPicker(start.category ?? 'autre', start.unit)}</div></div>
-        <label>Prix<select name="price">${options(priceOptions(start), priceKey(start))}</select></label>
         <label>Note<textarea name="note" maxlength="300" rows="2" placeholder="Ex : sans gluten">${esc(start.note ?? '')}</textarea></label>
         </div>
-      </details>
-      <div class="units keep"><label><input type="checkbox" name="keep"><span>${icon('star', 18)}Garder dans mes classiques</span></label></div>`,
+      </details>`,
+    extra: `<div class="units keep"><label><input type="checkbox" name="keep"><span>${icon('star', 18)}Garder dans mes classiques</span></label></div>`,
     submit: id ? 'Enregistrer' : 'Ajouter',
     faces: {
       who: (value, label) => {
@@ -153,7 +168,6 @@ export function itemForm(data: Data, partyId: string, start: Partial<Item>, done
       },
     },
     save: async (form) => {
-      const [min, max] = text(form, 'price').split(':').map((v) => (v ? Number(v) : null));
       const qty = text(form, 'qty') || null;
       const names = id ? [text(form, 'name')] : text(form, 'name').split('\n').map((n) => n.trim()).filter(Boolean);
       if (!names.length || names.some((n) => !n || n.length > 60)) throw new Error('Il manque le nom ou il est trop long');
@@ -161,41 +175,44 @@ export function itemForm(data: Data, partyId: string, start: Partial<Item>, done
         party_id: partyId,
         category: start.category,
         profile_id: id ? optional(form, 'who') : text(form, 'mode') === 'ask' ? null : start.profile_id,
-        qty, unit: form.has('unit') ? text(form, 'unit') : null, price_min: min ?? null, price_max: max ?? null, note: text(form, 'note'),
+        qty, unit: form.has('unit') ? text(form, 'unit') : null, note: text(form, 'note'),
       };
       if (form.has('keep')) {
-        for (const name of names) keep({ name, category: row.category as Classic['category'], qty: row.qty, unit: row.unit as Unit | null, price_min: row.price_min, price_max: row.price_max, note: row.note });
+        for (const name of names) keep({ name, category: row.category as Classic['category'], qty: row.qty, unit: row.unit as Unit | null, price_min: null, price_max: null, note: row.note });
       }
       if (id) await db.update('items', id, { ...row, name: names[0] });
       else for (const name of names) await db.insert('items', { ...row, name });
       await done();
     },
-    danger: id ? { label: 'Retirer du menu', confirm: `Retirer « ${start.name} » ?`, run: async () => { await db.remove('items', id); await done(); } } : undefined,
+    danger: id ? { label: 'Supprimer', confirm: `Retirer « ${start.name} » ?`, run: async () => { await db.remove('items', id); await done(); } } : undefined,
   });
   dialog.addEventListener('click', (e) => {
     const target = e.target as HTMLElement;
     const add = target.closest<HTMLElement>('[data-classic]');
     const drop = target.closest<HTMLElement>('[data-forget]');
     const pick = (name: string) => classics().find((c) => c.category === start.category && c.name === name);
+    const picker = dialog.querySelector<HTMLDialogElement>('.picker');
+    if (target.closest('[data-open-classics]')) { picker!.showModal(); return; }
+    if (target === picker || target.closest('[data-close-picker]')) { picker!.close(); return; }
     if (drop) {
       const found = pick(drop.dataset.forget!);
       if (found) forget(found);
       drop.closest('.fav')!.remove();
-      if (!dialog.querySelector('.fav')) dialog.querySelector('.classics')?.remove();
+      if (!picker!.querySelector('.fav')) picker!.querySelector('.fav-list')!.outerHTML = NO_CLASSIC;
       return;
     }
     if (!add) return;
     const found = pick(add.dataset.classic!);
     if (!found) return;
+    picker!.close();
     const field = dialog.querySelector<HTMLTextAreaElement>('textarea[name=name]')!;
     const empty = !field.value.trim() && !dialog.querySelector<HTMLInputElement>('[name=qty]')!.value && !dialog.querySelector<HTMLTextAreaElement>('[name=note]')!.value;
     field.value = field.value.trim() ? `${field.value.trim()}\n${found.name}` : found.name;
     if (!empty) return;
     dialog.querySelector<HTMLInputElement>('[name=qty]')!.value = found.qty ?? '';
     dialog.querySelector<HTMLTextAreaElement>('[name=note]')!.value = found.note;
-    dialog.querySelector<HTMLSelectElement>('[name=price]')!.value = priceKey(found);
     dialog.querySelectorAll<HTMLInputElement>('[name=unit]').forEach((r) => { r.checked = r.value === found.unit; r.dataset.was = r.checked ? '1' : ''; });
-    if (found.qty || found.note || found.price_min !== null) dialog.querySelector<HTMLDetailsElement>('.more')!.open = true;
+    if (found.qty || found.note) dialog.querySelector<HTMLDetailsElement>('.more')!.open = true;
   });
   dialog.querySelector<HTMLSelectElement>('[name=category]')?.addEventListener('change', (e) => {
     const picked = dialog.querySelector<HTMLInputElement>('[name=unit]:checked')?.value as Unit | undefined;
@@ -243,7 +260,7 @@ export function classicForm(category: Category, done: () => void): void {
       const name = text(form, 'name');
       if (!name) throw new Error('Il manque le nom');
       keep({ name, category, qty: null, unit: null, price_min: null, price_max: null, note: '' });
-      done();
+      setTimeout(done); // après la fermeture de cette fenêtre
     },
   });
 }

@@ -85,7 +85,7 @@ export function sheet({ title, body, submit, save, danger, extra, faces }: Sheet
   const dialog = document.createElement('dialog');
   dialog.innerHTML = `<form><header><h2>${esc(title)}</h2><button type="button" class="round" data-close aria-label="Fermer">${icon('close')}</button></header>
     ${body}
-    <div class="actions">${extra ?? ''}${submit ? `<button class="primary">${icon('check')}${esc(submit)}</button>` : ''}${danger ? `<button type="button" class="ghost danger" data-danger>${icon('trash')}${esc(danger.label)}</button>` : ''}</div></form>`;
+    <div class="actions">${extra ?? ''}${submit ? `<button class="primary">${icon('check')}${esc(submit)}</button>` : ''}${danger ? `<button type="button" class="danger" data-danger>${icon('trash')}${esc(danger.label)}</button>` : ''}</div></form>`;
   document.body.append(dialog);
   const form = dialog.querySelector('form')!;
   const run = (action: () => Promise<void>) => {

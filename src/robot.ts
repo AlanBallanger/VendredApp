@@ -1,4 +1,4 @@
-// Têtes de robot dessinées pour l'app. Un profil les range dans `icon` (« bot:<yeux>:<accessoires> »),
+// Têtes de robot dessinées pour l'app. Un profil les range dans `icon` (« bot:<yeux>:<accessoires>:<surnom> »),
 // la couleur de la tête reste dans `color` : rien à changer dans la base.
 export const EYES = ['#fffaf0', '#ffcf24', '#ff5533', '#3fd69b', '#5fd4f0', '#ff8ecb', '#a78bfa', '#170f33'];
 
@@ -35,13 +35,26 @@ export function parseRobot(icon: string): Robot | undefined {
 
 export const encodeRobot = ({ eyes, wears }: Robot) => `bot:${eyes}:${wears.join(',')}`;
 
+// surnom facultatif de 4 lettres, pour les étiquettes du menu
+export const nickname = (icon: string) => (icon.startsWith('bot:') ? icon.split(':')[3] ?? '' : '');
+export const withNickname = (icon: string, nick: string) => {
+  const short = [...nick.replace(/:/g, '').trim()].slice(0, 4).join('');
+  return short ? `${icon.split(':').slice(0, 3).join(':')}:${short}` : icon;
+};
+
 export function robot({ eyes, wears }: Robot, head: string, size: number): string {
   const worn = (slots: Slot[]) => wears.map((k) => ACCESSORIES[k]!).filter((a) => slots.includes(a.slot)).map((a) => a.art).join('');
-  return `<svg viewBox="0 0 64 68" width="${size}" height="${size}" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
-    <path d="M24 54h16v8H24z" fill="#8f8aa8"/>
-    <rect x="11" y="18" width="42" height="39" rx="15" fill="${head}"/>
-    <rect x="15" y="26" width="34" height="17" rx="8.5" fill="${eyes === INK ? '#fffaf0' : '#3b3357'}"/>
-    <circle cx="24" cy="34.5" r="5" fill="${eyes}"/><circle cx="40" cy="34.5" r="5" fill="${eyes}"/>
-    <path d="M25 50h14" fill="none"/>
+  // petit bonhomme tout rond, en volume mat : ombres et creux posés par-dessus la couleur choisie
+  const body = 'M32 17C45 16 53 25 53 37C53 45 57 51 53 57C47 65 18 65 11 58C7 52 11 45 11 38C10 26 19 18 32 17Z';
+  return `<svg viewBox="0 0 64 68" width="${size}" height="${size}" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+    <ellipse cx="32" cy="64.5" rx="21" ry="3" fill="${INK}" opacity=".18" stroke="none"/>
+    <ellipse cx="23" cy="62" rx="7" ry="4" fill="${head}"/><ellipse cx="42" cy="62.5" rx="7" ry="4" fill="${head}"/>
+    <path d="${body}" fill="${head}"/>
+    <path d="M44 20C52 26 53 33 53 37C53 45 57 51 53 57C49 62 37 64 26 63C41 59 49 52 48 41C47 32 48 27 44 20Z" fill="${INK}" opacity=".2" stroke="none"/>
+    <path d="M16 31C18 25 22 22 27 21" fill="none" stroke="#fff" stroke-width="3" opacity=".35"/>
+    <path d="M17 34C17 27 24 27 32 28C40 27 48 27 48 35C48 43 41 43 32 42C23 43 17 42 17 34Z" fill="${eyes === INK ? '#fffaf0' : '#3b3357'}" stroke-width="1.6"/>
+    <ellipse cx="24.5" cy="34.8" rx="4.4" ry="5" fill="${eyes}" stroke="none"/><ellipse cx="39.5" cy="34.4" rx="4.4" ry="5" fill="${eyes}" stroke="none"/>
+    <path d="M27 49q5 4 10 0" fill="none"/>
+    <path d="M11 47C4 48 4 57 10 56C14 55 14 50 11 47ZM54 46C61 46 61 56 55 55C51 54 51 49 54 46Z" fill="${head}"/>
     ${worn(['cou'])}${worn(['bouche'])}${worn(['yeux'])}${worn(['oreilles'])}${worn(['tete'])}</svg>`;
 }

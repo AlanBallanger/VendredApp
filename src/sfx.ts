@@ -62,7 +62,7 @@ function departure(): void {
 /** `replay` remet l'animation au début quand le navigateur n'a laissé passer le son qu'au premier toucher. */
 export function sounds(screen: HTMLElement, replay: () => void): () => void {
   if (musicMuted()) return () => {};
-  context = new AudioContext();
+  context ??= new AudioContext();
   const ready = context.state === 'running';
   if (ready) arrival();
   else screen.addEventListener('pointerdown', (e) => {
@@ -70,4 +70,21 @@ export function sounds(screen: HTMLElement, replay: () => void): () => void {
     context!.resume().then(() => { replay(); arrival(); }).catch(() => {});
   }, { once: true });
   return () => { context!.resume().then(departure).catch(() => {}); };
+}
+
+/** Petit « pop » à chaque appui sur un bouton ou un lien ; coupé en même temps que la musique. */
+export function taps(): void {
+  addEventListener('click', (e) => {
+    const target = (e.target as Element).closest('button, a, label, summary');
+    if (!target || target.closest('.intro') || musicMuted()) return;
+    context ??= new AudioContext();
+    context.resume().then(() => tone(0, 620, 310, 0.07, 0.12)).catch(() => {});
+  }, true);
+}
+
+/** Croc dans la part de pizza : trois petits craquements. */
+export function crunch(): void {
+  if (musicMuted()) return;
+  context ??= new AudioContext();
+  context.resume().then(() => [0, 0.07, 0.15].forEach((at) => noise(at, 0.06, 0.3, 2600, 700))).catch(() => {});
 }

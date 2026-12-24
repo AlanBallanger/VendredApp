@@ -4,10 +4,11 @@ import './style.css';
 import * as db from './db';
 import type { Category, Data, Status } from './db';
 import { fridays, label, today } from './dates';
-import { forget, type Classic } from './classics';
-import { addSheet, classicForm, itemForm, partyForm, placeForm, profileForm } from './forms';
+import { addSheet, classicsForm, itemForm, partyForm, placeForm, profileForm } from './forms';
 import { confetti, intro } from './intro';
-import { music, toggleMusic } from './music';
+import { music, musicMuted, toggleMusic } from './music';
+import { mariachis } from './mariachi';
+import { crunch, taps } from './sfx';
 import { closeSheet, esc, fail, toast } from './ui';
 import * as views from './views';
 
@@ -117,12 +118,12 @@ async function act(button: HTMLElement): Promise<void> {
     case 'add-profile': return profileForm(undefined, choose);
     case 'edit-profile': return profileForm(user, refresh);
     case 'logout': localStorage.removeItem(ME); draw(loaded); return;
-    case 'music': toggleMusic(); draw(loaded); return;
-    case 'add-classic': return classicForm(category as Category, () => draw(loaded));
-    case 'forget-classic':
-      forget({ category: category as Category, name: button.dataset.name! } as Classic);
-      draw(loaded);
+    case 'music': // seul le bouton change : la page ne se redessine pas
+      toggleMusic();
+      button.innerHTML = views.musicGlyph();
+      button.setAttribute('aria-pressed', String(!musicMuted()));
       return;
+    case 'classics': return classicsForm();
     case 'create': return create(day!);
     case 'add': return addSheet(loaded, fridays(1)[0]!, create);
     case 'add-place': return placeForm(undefined, refresh);
@@ -166,6 +167,17 @@ app.addEventListener('click', (e) => {
   setTimeout(() => beers.classList.remove('clink'), 700);
 });
 
+app.addEventListener('click', (e) => {
+  const pizza = (e.target as Element).closest<SVGElement>('.decor .pizza');
+  if (!pizza) return;
+  const bites = (Number(pizza.dataset.bites ?? 0) + 1) % 4;
+  pizza.dataset.bites = String(bites);
+  pizza.classList.remove('chomp');
+  void pizza.getBoundingClientRect(); // relance la secousse
+  pizza.classList.add('chomp');
+  if (bites) { crunch(); navigator.vibrate?.(25); }
+});
+
 app.addEventListener('keydown', (e) => {
   const row = (e.target as HTMLElement).closest<HTMLElement>('li.row');
   if (row && e.target === row && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); row.click(); }
@@ -184,6 +196,8 @@ addEventListener('hashchange', () => { editing = false; tab = 'infos'; closeShee
 document.addEventListener('visibilitychange', () => { if (!document.hidden) reload(); });
 reload();
 music();
+mariachis();
+taps();
 intro(() => {
   app.classList.add('enter');
   setTimeout(() => app.classList.remove('enter'), 1200);

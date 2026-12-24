@@ -88,7 +88,7 @@ button:disabled { opacity: .5; }
 .decor { position: fixed; left: 0; right: 0; bottom: 0; height: 0; z-index: 1; pointer-events: none; }
 .decor svg { position: absolute; bottom: -14px; filter: drop-shadow(3px 3px 0 var(--ink)); }
 .decor .pizza { left: -18px; rotate: 18deg; }
-.decor .beers { right: -22px; }
+.decor .beers { right: -22px; overflow: visible; }
 .banner { background: var(--tomato); color: var(--ink); border: var(--line); border-radius: 12px; padding: 12px 16px; font-weight: 800; text-align: center; }
 .empty { text-align: center; padding: 24px 0; }
 
@@ -307,3 +307,68 @@ dialog header:has(h2:empty) { justify-content: flex-end; margin-bottom: -26px; p
 .music > span:first-child { flex-direction: row; align-items: center; gap: 12px; }
 .tabs button { position: relative; }
 .tabs button b { position: absolute; top: 4px; right: 4px; }
+
+/* aucune sélection de texte, sauf dans les champs de saisie */
+* { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input, textarea { -webkit-user-select: text; user-select: text; }
+
+.mariachi { position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none; }
+.mariachi svg { display: block; overflow: visible; }
+.mariachi .strum circle:last-child { animation: strum .25s ease-in-out infinite alternate; }
+.mariachi .blow { animation: blow .35s ease-in-out infinite alternate; transform-origin: 50px 65px; }
+.mariachi .shake-l, .mariachi .shake-r { animation: shake .18s ease-in-out infinite alternate; transform-origin: 15px 92px; }
+.mariachi .shake-r { transform-origin: 86px 92px; animation-direction: alternate-reverse; }
+@keyframes strum { to { translate: -5px 8px; } }
+@keyframes blow { to { rotate: -8deg; } }
+@keyframes shake { from { rotate: -18deg; } to { rotate: 18deg; } }
+
+/* fiche d'un plat : les trois boutons sur une ligne, dans le même style */
+.actions .keep { flex: 1.3; min-width: 0; }
+.actions .keep label { flex: 1; }
+.actions .keep span { flex: 1; height: 100%; flex-direction: column; gap: 4px; padding: 8px 4px; font-size: .82rem; line-height: 1.15; text-align: center; box-shadow: var(--drop); }
+
+/* détails ouverts : un seul bloc encadré et teinté, de l'en-tête jusqu'au dernier champ */
+dialog details.more[open] { border: var(--line); border-radius: 14px; background: #e7dfff; box-shadow: var(--drop); }
+dialog details.more[open] summary { border: 0; border-bottom: var(--line); border-radius: 11px 11px 0 0; box-shadow: none; margin: 0; }
+dialog details.more[open] .more-body { padding: 12px 10px; margin: 0; }
+
+/* la part de pizza croquée */
+.decor .pizza .slice { pointer-events: visiblePainted; cursor: pointer; }
+.pizza .bite { display: none; }
+.pizza[data-bites="1"] .b1, .pizza[data-bites="2"] :is(.b1, .b2), .pizza[data-bites="3"] .bite { display: inline; }
+.pizza.chomp { animation: chomp .35s ease-in-out; }
+@keyframes chomp { 30% { scale: .88; translate: -4px 6px; } 60% { scale: 1.06; } }
+@media (prefers-reduced-motion: reduce) { .pizza.chomp { animation: none; } }
+
+/* éditeur de profil : le bonhomme et la croix restent en haut pendant qu'on fait défiler */
+.maker { gap: 8px; }
+.maker .preview { position: sticky; top: -20px; z-index: 2; background: var(--paper); margin-top: -12px; padding: 6px 0; }
+dialog:has(.maker) header:has(h2:empty) { position: sticky; top: 0; height: 50px; margin-bottom: -46px; z-index: 3; pointer-events: none; }
+dialog:has(.maker) header button { pointer-events: auto; }
+.maker .names { display: flex; gap: 8px; }
+.maker .names label { flex: 1; min-width: 0; }
+.maker .names label:last-child { flex: 0 0 34%; }
+.maker .names input { min-height: 44px; }
+.maker .picks { gap: 7px; flex-wrap: nowrap; justify-content: space-between; min-width: 0; }
+.maker .picks legend { margin-bottom: 4px; font-size: .82rem; }
+.maker .picks > label > span { width: 30px; height: 30px; }
+.maker .picks input:checked + span { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--ink); }
+.cats { display: flex; gap: 6px; margin-top: 4px; }
+.cats label { flex: 1; position: relative; }
+.cats input { position: absolute; opacity: 0; width: 1px; height: 1px; min-height: 0; }
+.cats span { display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 40px; border: 2px solid var(--ink); border-radius: 99px; font-size: .8rem; white-space: nowrap; }
+.cats input:checked + span { background: var(--lilac); }
+.cats input:focus-visible + span { outline: 3px solid var(--blue); }
+.maker .picks.wears { display: none; grid-template-columns: repeat(5, 1fr); gap: 6px; min-height: 106px; align-content: start; }
+.maker:has([value=chapeaux]:checked) .group-chapeaux, .maker:has([value=visage]:checked) .group-visage, .maker:has([value=style]:checked) .group-style { display: grid; }
+.maker .picks.wears > label > span { width: 100%; height: 50px; border-radius: 10px; }
+/* point sur la catégorie qui contient un accessoire porté */
+.maker:has(.group-chapeaux input:checked) .cat-chapeaux span::after, .maker:has(.group-visage input:checked) .cat-visage span::after, .maker:has(.group-style input:checked) .cat-style span::after { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--ink); }
+
+/* « Mes classiques » : bouton qui ouvre une fenêtre */
+.classics { width: 100%; }
+.picker header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.row .lead { display: flex; flex-direction: row; align-items: center; gap: 12px; }
+dialog .shelves .shelf header { display: flex; align-items: center; justify-content: space-between; }
+
+nav.top > div { display: flex; gap: 12px; margin-left: auto; }
