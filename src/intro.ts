@@ -16,7 +16,7 @@ function countdown(): string {
   return days === 1 ? "Vendredi, c'est demain" : `Plus que ${days} jours avant vendredi`;
 }
 
-function confetti(canvas: HTMLCanvasElement) {
+export function confetti(canvas: HTMLCanvasElement) {
   const context = canvas.getContext('2d')!;
   const bits: Bit[] = [];
   let frame = 0;

@@ -5,7 +5,8 @@ import * as db from './db';
 import type { Category, Data, Status } from './db';
 import { fridays, label, today } from './dates';
 import { addSheet, itemForm, partyForm, placeForm, profileForm } from './forms';
-import { intro } from './intro';
+import { confetti, intro } from './intro';
+import { music } from './music';
 import { closeSheet, esc, fail, toast } from './ui';
 import * as views from './views';
 
@@ -37,9 +38,39 @@ function draw(loaded: Data): void {
     const current = openParty();
     if (!current) { location.replace('#/'); return; }
     app.innerHTML = views.party(loaded, user, current, tab, editing);
+    bounce(loaded, current.id);
   } else if (page === 'lieux') app.innerHTML = views.places(loaded, user);
   else if (page === 'archives') app.innerHTML = views.archives(loaded, user);
   else app.innerHTML = views.home(loaded, user);
+}
+
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function celebrate(x: number, y: number, amount: number): void {
+  if (calm()) return;
+  const canvas = document.createElement('canvas');
+  canvas.className = 'fx';
+  document.body.append(canvas);
+  const effects = confetti(canvas);
+  effects.burst(x, y, amount, 12);
+  setTimeout(() => { effects.stop(); canvas.remove(); }, 2800);
+}
+
+// plats déjà vus par soirée, pour ne faire rebondir que les nouveaux
+const seen = new Map<string, Set<string>>();
+const arrived = new Map<string, number>();
+
+function bounce(loaded: Data, partyId: string): void {
+  const items = loaded.items.filter((i) => i.party_id === partyId);
+  const known = seen.get(partyId);
+  if (known) for (const item of items) if (!known.has(item.id)) arrived.set(item.id, Date.now());
+  seen.set(partyId, new Set(items.map((i) => i.id)));
+  for (const [id, at] of arrived) {
+    const age = Date.now() - at;
+    const line = app.querySelector<HTMLElement>(`li[data-id="${id}"]`);
+    if (age > 800) arrived.delete(id);
+    else if (line) { line.classList.add('fresh'); line.style.animationDelay = `-${age}ms`; }
+  }
 }
 
 async function create(day: string): Promise<void> {
@@ -85,10 +116,13 @@ async function act(button: HTMLElement): Promise<void> {
     case 'edit-party': return partyForm(loaded, current!, refresh);
     case 'share': return share();
     case 'reanswer': editing = true; draw(loaded); return;
-    case 'answer':
+    case 'answer': {
       editing = false;
+      const box = button.getBoundingClientRect();
       await db.answer({ party_id: current!.id, profile_id: user!.id, status: status as Status, plus: 0 });
+      if (status === 'yes') celebrate(box.left + box.width / 2, box.top, 140);
       return refresh();
+    }
     case 'add-item': return itemForm(loaded, current!.id, { category: category as Category, profile_id: user!.id }, refresh);
     case 'edit-item': return itemForm(loaded, current!.id, loaded.items.find((i) => i.id === id)!, refresh);
     case 'take':
@@ -104,6 +138,18 @@ app.addEventListener('click', (e) => {
   act(button)
     .catch((error) => { if (error.name !== 'AbortError') fail(error); })
     .finally(() => { button.disabled = false; });
+});
+
+app.addEventListener('click', (e) => {
+  const beers = (e.target as Element).closest('.beers');
+  if (!beers || beers.classList.contains('clink')) return;
+  beers.classList.add('clink');
+  setTimeout(() => {
+    const box = beers.getBoundingClientRect();
+    celebrate(box.left + box.width / 2, box.top + 30, 30);
+    navigator.vibrate?.(20);
+  }, 220);
+  setTimeout(() => beers.classList.remove('clink'), 700);
 });
 
 app.addEventListener('keydown', (e) => {
@@ -123,6 +169,7 @@ db.watch(() => { clearTimeout(pending); pending = window.setTimeout(reload, 250)
 addEventListener('hashchange', () => { editing = false; tab = 'infos'; closeSheet(); scrollTo(0, 0); reload(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) reload(); });
 reload();
+music();
 intro(() => {
   app.classList.add('enter');
   setTimeout(() => app.classList.remove('enter'), 1200);

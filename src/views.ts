@@ -1,6 +1,7 @@
 import type { Category, Data, Item, Party, Profile, Status, Unit } from './db';
-import { fridays, hour, label, today } from './dates';
-import { AVATARS, icon, type IconName } from './icons';
+import { fridays, hour, label, today, parse } from './dates';
+import { icon, type IconName } from './icons';
+import { ACCESSORIES, encodeRobot, EYES, parseRobot, robot } from './robot';
 import { avatar, esc } from './ui';
 
 export const CATEGORIES: [Category, string, IconName][] = [
@@ -12,10 +13,18 @@ const COLORS = ['#ff7a59', '#ffc94d', '#7bd88f', '#4fd1c5', '#6aa9ff', '#a78bfa'
 
 const byId = (data: Data, id: string | null) => data.profiles.find((p) => p.id === id);
 
+const UNDECIDED = 'Lieu à décider';
+
 export function placeName(data: Data, party: Party): string {
   const place = data.places.find((p) => p.id === party.place_id);
   if (place) return place.name;
-  return party.place_text || 'Lieu à décider';
+  return party.place_text || UNDECIDED;
+}
+
+/** En italique tant que le lieu n'est pas choisi : on voit que c'est provisoire. */
+function placeHtml(data: Data, party: Party): string {
+  const name = placeName(data, party);
+  return name === UNDECIDED ? `<i>${name}</i>` : esc(name);
 }
 
 export function headcount(data: Data, partyId: string): number {
@@ -34,18 +43,26 @@ const heading = (party: Party) => party.title || label(party.day);
 
 function row(data: Data, party: Party, soon = false): string {
   return `<a class="card row${soon ? ' soon' : ''}${party.cancelled ? ' off' : ''}" href="#/s/${party.id}">
-    <span><strong>${esc(heading(party))}</strong><small>${party.cancelled ? 'Annulée' : `${party.title ? `${label(party.day)}, ` : ''}${esc(placeName(data, party))}`}</small></span>
+    <span><strong>${esc(heading(party))}</strong><small>${party.cancelled ? 'Annulée' : `${party.title ? `${label(party.day)}, ` : ''}${placeHtml(data, party)}`}</small></span>
     ${party.cancelled || party.day < today() ? '' : `<span class="badge">${icon('users', 16)}${headcount(data, party.id)}</span>`}
   </a>`;
+}
+
+function countdown(day: string): string {
+  const days = Math.round((parse(day).getTime() - parse(today()).getTime()) / 86_400_000);
+  const text = days === 0 ? 'Ce soir !' : days === 1 ? 'Demain' : `Dans ${days} jours`;
+  return `<span class="countdown${days === 0 ? ' tonight' : ''}">${icon('clock', 16)}${text}</span>`;
 }
 
 function hero(data: Data, party: Party): string {
   const coming = data.rsvps.filter((r) => r.party_id === party.id && r.status === 'yes').flatMap((r) => byId(data, r.profile_id) ?? []);
   return `<a class="hero${party.cancelled ? ' off' : ''}" href="#/s/${party.id}">
+    ${party.cancelled ? '' : countdown(party.day)}
     <h2>${esc(heading(party))}</h2>
     ${party.title ? `<p>${icon('calendar', 18)}${label(party.day)}</p>` : ''}
-    <p>${icon('pin', 18)}${party.cancelled ? 'Soirée annulée' : esc(placeName(data, party))}${party.starts_at ? ` à ${hour(party.starts_at)}` : ''}</p>
+    <p>${icon('pin', 18)}${party.cancelled ? 'Soirée annulée' : placeHtml(data, party)}${party.starts_at ? ` à ${hour(party.starts_at)}` : ''}</p>
     <div class="faces">${coming.slice(0, 7).map((p) => avatar(p, 34)).join('')}<span class="total">${count(headcount(data, party.id))}</span></div>
+    <span class="button primary">Voir la soirée${icon('next')}</span>
   </a>`;
 }
 
@@ -71,7 +88,7 @@ export function archives(data: Data, me: Profile): string {
 function quantity(item: Item): string {
   if (!item.qty) return '';
   const unit = item.unit ? UNIT_NAMES[item.unit] : '';
-  return (item.unit === 'personnes' ? `pour ${item.qty} ${unit}` : `${item.qty} ${unit}`).trim();
+  return `${item.qty} ${unit}`.trim();
 }
 
 function price(item: Item): string {
@@ -85,11 +102,10 @@ function itemRow(data: Data, item: Item): string {
   const who = byId(data, item.profile_id);
   const cost = price(item);
   return `<li class="row" data-action="edit-item" data-id="${item.id}" role="button" tabindex="0" aria-label="Modifier ${esc(item.name)}"${who ? ' data-owned' : ''}>
-    ${who ? `<span class="owner" title="${esc(who.name)}">${avatar(who, 28)}</span>` : ''}
     <span class="what"><strong>${esc(item.name)}</strong>${item.note ? `<small class="note">${esc(item.note)}</small>` : ''}</span>
     <span class="side">
       ${quantity(item) ? `<span class="tag">${quantity(item)}</span>` : ''}${cost ? `<span class="tag">${cost}</span>` : ''}
-      ${who ? ''
+      ${who ? `<span class="owner" style="--c:${esc(who.color)}" title="${esc(who.name)}">${esc([...who.name].slice(0, 3).join(''))}</span>`
         : `<button class="take" data-action="take" data-id="${item.id}">${icon('hand', 16)}Je m'en occupe</button>`}
     </span>
   </li>`;
@@ -102,29 +118,37 @@ function fact(glyph: IconName, name: string, value: string, empty: string): stri
 }
 
 export type Tab = 'infos' | 'menu' | 'guests';
-const TABS: [Tab, string, IconName][] = [['infos', 'Infos', 'info'], ['menu', 'Menu', 'meal'], ['guests', 'Participants', 'users']];
+
+// icônes d'onglets dessinées pour l'app : boule à facettes, part de pizza, fêtard
+const art = (body: string) => `<svg viewBox="0 0 32 32" width="28" height="28" fill="none" stroke="#170f33" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${body}</svg>`;
+const TAB_ART: Record<Tab, string> = {
+  infos: art('<path d="M16 2v6"/><circle cx="16" cy="19" r="11" fill="#c3b4ff"/><path d="M5 19h22M7 13h18M7 25h18M16 8c-7 6-7 16 0 22M16 8c7 6 7 16 0 22" stroke-width="1.4"/>'),
+  menu: art('<path d="M4 9Q16 1 28 9L16 30Z" fill="#ffcf24"/><path d="M4 9Q16 1 28 9" stroke="#d98a1c" stroke-width="4"/><circle cx="12" cy="13" r="2.6" fill="#ff5533"/><circle cx="20" cy="14" r="2.4" fill="#ff5533"/><circle cx="16" cy="21" r="2.2" fill="#ff5533"/>'),
+  guests: art('<circle cx="16" cy="20" r="10" fill="#ffc94d"/><path d="M9 13L20 2l2 10Z" fill="#ff8ecb"/><circle cx="20" cy="2.5" r="1.8" fill="#3fd69b"/><path d="M12 19q1.5-2 3 0M19 19q1.5-2 3 0M12 23q5 6 10 0Z" fill="#fffaf0"/>'),
+};
+const TABS: [Tab, string][] = [['infos', 'Infos'], ['menu', 'Menu'], ['guests', 'Participants']];
 
 const PIZZA = `<svg class="pizza" viewBox="0 0 120 120" width="120" height="120"><g stroke="#170f33" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M14 40 Q60 6 106 40 L60 112 Z" fill="#ffcf24"/><path d="M14 40 Q60 6 106 40" fill="none" stroke-width="12" stroke="#d98a1c"/><path d="M14 40 Q60 6 106 40" fill="none"/><circle cx="48" cy="52" r="9" fill="#ff5533"/><circle cx="72" cy="58" r="8" fill="#ff5533"/><circle cx="60" cy="82" r="7" fill="#ff5533"/></g></svg>`;
 
 const mug = (x: number, rotate: number) => `<g transform="translate(${x} 40) rotate(${rotate} 40 70)" stroke="#170f33" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M70 40 h18 a8 8 0 0 1 8 8 v28 a8 8 0 0 1 -8 8 h-18" fill="none" stroke-width="7"/><path d="M12 36 h58 v76 a6 6 0 0 1 -6 6 h-46 a6 6 0 0 1 -6 -6 z" fill="#ffcf24"/><path d="M12 36 h58 v18 h-58 z" fill="#fffaf0"/><circle cx="22" cy="30" r="14" fill="#fffaf0"/><circle cx="42" cy="24" r="16" fill="#fffaf0"/><circle cx="62" cy="30" r="14" fill="#fffaf0"/><path d="M26 66 v34 M44 66 v34 M60 66 v34" fill="none" stroke-width="4" stroke="#d98a1c"/></g>`;
-const BEERS = `<svg class="beers" viewBox="0 0 200 160" width="170" height="136">${mug(0, -10)}${mug(70, 8)}</svg>`;
+const BEERS = `<svg class="beers" viewBox="0 0 200 160" width="170" height="136"><g class="mug-l">${mug(0, -10)}</g><g class="mug-r">${mug(70, 8)}</g></svg>`;
 
 export function party(data: Data, me: Profile, current: Party, tab: Tab, editing: boolean): string {
   const place = data.places.find((p) => p.id === current.place_id);
   const answers = data.rsvps.filter((r) => r.party_id === current.id);
   const mine = answers.find((r) => r.profile_id === me.id);
   const items = data.items.filter((i) => i.party_id === current.id);
-  const others = ANSWERS.flatMap(([status, text]): [string, string[]][] => {
-    const list = answers.filter((r) => r.status === status).flatMap((r) => {
-      const p = byId(data, r.profile_id);
-      return p ? [`<span class="chip${p.id === me.id ? ' mine' : ''}">${avatar(p, 26)}${esc(p.name)}${p.id === me.id ? ' (moi)' : ''}</span>`] : [];
-    });
-    return list.length ? [[status === 'yes' ? 'Participants' : text, list]] : [];
-  });
+  const groups = ANSWERS.map(([status, text, glyph]) => ({
+    status, glyph, title: status === 'yes' ? 'Participants' : text,
+    people: answers.filter((r) => r.status === status).flatMap((r) => byId(data, r.profile_id) ?? []),
+  }));
+  const person = (p: Profile) => `<li>${avatar(p, 42)}<strong>${esc(p.name)}</strong>${p.id === me.id
+    ? `<small>moi</small><span class="yes-mark">${icon('check', 28)}</span>` : ''}</li>`;
+  const reply = ANSWERS.find(([s]) => s === mine?.status);
   const panels: Record<Tab, string> = {
     infos: `<section class="card ticket">
         <span class="disco">${icon('party', 40)}</span>
-        <header><h2>${esc(placeName(data, current))}</h2></header>
+        <header><h2>${placeHtml(data, current)}</h2></header>
         <hr class="tear">
         <ul class="facts">
           ${fact('calendar', 'Date', label(current.day), '')}
@@ -144,23 +168,22 @@ export function party(data: Data, me: Profile, current: Party, tab: Tab, editing
         <header><h4>${icon(glyph)}${text}</h4><button class="round" data-action="add-item" data-category="${key}" aria-label="Ajouter dans ${text}">${icon('plus', 18)}</button></header>
         <ul>${items.filter((i) => i.category === key).map((i) => itemRow(data, i)).join('')}</ul>
       </section>`).join('')}</div>`,
-    guests: `<section class="card guests">
-        ${mine && !editing ? `<div class="me done ${mine.status}">
-          ${avatar(me, 34)}<strong>${esc(me.name)}</strong>
-          <span class="verdict">${icon(ANSWERS.find(([s]) => s === mine.status)![2], 16)}${ANSWERS.find(([s]) => s === mine.status)![1]}</span>
-          <button class="round" data-action="reanswer" aria-label="Changer ma réponse">${icon('edit', 16)}</button>
-        </div>` : `<div class="me">
-          <p class="who-am-i">${avatar(me, 34)}<strong>${esc(me.name)}</strong><small>${mine ? 'ta réponse' : 'tu viens ?'}</small></p>
-          <div class="answers">${ANSWERS.map(([status, text, glyph]) =>
-            `<button data-action="answer" data-status="${status}" class="${mine?.status === status ? `on ${status}` : ''}" aria-pressed="${mine?.status === status}">${icon(glyph)}${text}</button>`).join('')}</div>
-        </div>`}
-        ${others.map(([text, list]) => `<p class="group"><small>${text}</small>${list.join('')}</p>`).join('') || '<small class="alone">Personne n\'a encore répondu</small>'}
+    guests: `<section class="card reply">
+        <div class="reply-line"><strong>Ma réponse</strong>${reply && !editing
+          ? `<button class="pill ${reply[0]}" data-action="reanswer" aria-label="Changer ma réponse">${icon(reply[2], 18)}${reply[1]}<i></i></button>`
+          : ''}</div>
+        ${reply && !editing ? '' : `<div class="answers">${ANSWERS.map(([status, text, glyph]) =>
+          `<button data-action="answer" data-status="${status}" class="${mine?.status === status ? `on ${status}` : ''}" aria-pressed="${mine?.status === status}">${icon(glyph)}${text}</button>`).join('')}</div>`}
+      </section>
+      <section class="card people">
+        ${groups.filter((g) => g.status === 'yes' || g.people.length).map((g) => `<header><h3>${g.title}</h3><b>${g.people.length}</b></header>
+          ${g.people.length ? `<ul>${g.people.map(person).join('')}</ul>` : '<p><small>Personne pour le moment</small></p>'}`).join('')}
       </section>`,
   };
   return `${top(me, heading(current), true)}
     ${current.cancelled ? '<p class="banner">Soirée annulée</p>' : ''}
-    <nav class="tabs" role="tablist">${TABS.map(([key, text, glyph]) =>
-      `<button role="tab" data-action="tab" data-tab="${key}" aria-selected="${key === tab}" class="${key === tab ? 'on' : ''}">${icon(glyph, 20)}${text}${key === 'guests' ? `<b>${headcount(data, current.id)}</b>` : ''}</button>`).join('')}</nav>
+    <nav class="tabs" role="tablist">${TABS.map(([key, text]) =>
+      `<button role="tab" data-action="tab" data-tab="${key}" aria-selected="${key === tab}" class="${key === tab ? 'on' : ''}">${TAB_ART[key]}${text}${key === 'guests' ? `<b>${headcount(data, current.id)}</b>` : ''}</button>`).join('')}</nav>
     ${panels[tab]}
     <div class="decor" aria-hidden="true">${PIZZA}${BEERS}</div>
 `;
@@ -186,11 +209,32 @@ export function profiles(data: Data, me: Profile | undefined): string {
 }
 
 export function profileFields(current: Profile | undefined): string {
-  const chosenIcon = current?.icon ?? AVATARS[Math.floor(Math.random() * AVATARS.length)];
-  const chosenColor = current?.color ?? COLORS[Math.floor(Math.random() * COLORS.length)];
-  return `<label>Prénom ou surnom<input name="name" maxlength="24" required autocomplete="off" value="${esc(current?.name ?? '')}"></label>
-    <fieldset class="picks"><legend>Icône</legend>${AVATARS.map((name) =>
-      `<label><input type="radio" name="icon" value="${name}" aria-label="${name}"${name === chosenIcon ? ' checked' : ''}><span>${icon(name)}</span></label>`).join('')}</fieldset>
-    <fieldset class="picks"><legend>Couleur</legend>${COLORS.map((color) =>
-      `<label><input type="radio" name="color" value="${color}" aria-label="${color}"${color === chosenColor ? ' checked' : ''}><span style="background:${color}"></span></label>`).join('')}</fieldset>`;
+  const pick = <T>(list: T[]) => list[Math.floor(Math.random() * list.length)]!;
+  const look = parseRobot(current?.icon ?? '') ?? { eyes: pick(EYES), wears: [pick(Object.keys(ACCESSORIES))] };
+  const head = current?.color ?? pick(COLORS);
+  const swatches = (name: string, list: string[], chosen: string, label: string) => list.map((color) =>
+    `<label><input type="radio" name="${name}" value="${color}" aria-label="${label} ${color}"${color === chosen ? ' checked' : ''}><span style="background:${color}"></span></label>`).join('');
+  return `<div class="maker">
+    <div class="preview">${robot(look, head, 140)}</div>
+    <input type="hidden" name="icon" value="${encodeRobot(look)}">
+    <label>Prénom ou surnom<input name="name" maxlength="24" required autocomplete="off" value="${esc(current?.name ?? '')}"></label>
+    <fieldset class="picks"><legend>Tête</legend>${swatches('color', COLORS, head, 'Tête')}</fieldset>
+    <fieldset class="picks"><legend>Yeux</legend>${swatches('eyes', EYES, look.eyes, 'Yeux')}</fieldset>
+    <fieldset class="picks wears"><legend>Accessoires</legend>${Object.entries(ACCESSORIES).map(([key, a]) =>
+      `<label><input type="checkbox" name="wear" value="${key}" data-slot="${a.slot}" aria-label="${a.label}"${look.wears.includes(key) ? ' checked' : ''}><span title="${a.label}">${robot({ eyes: look.eyes, wears: [key] }, '#fffaf0', 46)}</span></label>`).join('')}</fieldset>
+  </div>`;
 }
+
+// l'aperçu suit chaque choix ; un seul accessoire par emplacement (tête, yeux, bouche…)
+document.addEventListener('change', (e) => {
+  const input = e.target as HTMLInputElement;
+  const maker = input.closest?.('.maker');
+  if (!maker) return;
+  if (input.name === 'wear' && input.checked) {
+    maker.querySelectorAll<HTMLInputElement>(`[data-slot="${input.dataset.slot}"]`).forEach((other) => { other.checked = other === input; });
+  }
+  const chosen = (name: string) => [...maker.querySelectorAll<HTMLInputElement>(`input[name="${name}"]:checked`)].map((i) => i.value);
+  const look = { eyes: chosen('eyes')[0]!, wears: chosen('wear') };
+  maker.querySelector<HTMLInputElement>('input[name="icon"]')!.value = encodeRobot(look);
+  maker.querySelector('.preview')!.innerHTML = robot(look, chosen('color')[0]!, 140);
+});

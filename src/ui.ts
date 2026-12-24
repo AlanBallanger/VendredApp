@@ -1,10 +1,14 @@
 import { icon } from './icons';
 import type { Profile } from './db';
+import { parseRobot, robot } from './robot';
 
 export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 
-export const avatar = (p: Profile, size = 36) =>
-  `<span class="avatar" style="--c:${esc(p.color)};width:${size}px;height:${size}px" title="${esc(p.name)}">${icon(p.icon, Math.round(size * 0.55))}</span>`;
+export const avatar = (p: Profile, size = 36) => {
+  const bot = parseRobot(p.icon);
+  const look = bot ? robot(bot, esc(p.color), size) : icon(p.icon, Math.round(size * 0.55));
+  return `<span class="avatar${bot ? ' bot' : ''}" style="--c:${esc(p.color)};width:${size}px;height:${size}px" title="${esc(p.name)}">${look}</span>`;
+};
 
 export function options(list: [string, string][], selected: string): string {
   return list.map(([value, text]) => `<option value="${esc(value)}"${value === selected ? ' selected' : ''}>${esc(text)}</option>`).join('');
