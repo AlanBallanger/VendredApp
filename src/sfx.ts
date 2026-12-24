@@ -82,15 +82,33 @@ export function taps(): void {
   }, true);
 }
 
-/** Croc dans la part de pizza : la mâchoire qui claque, puis la croûte qui craque en petits éclats. */
+/** Croc dans la part de pizza : les dents qui cassent la croûte (une pluie de minuscules éclats), puis une petite mâchée. */
 export function crunch(): void {
   if (musicMuted()) return;
   context ??= new AudioContext();
   context.resume().then(() => {
-    tone(0, 190, 70, 0.09, 0.35);
-    // [début, durée, volume, hauteur] : des éclats courts et irréguliers
-    ([[0, 0.022, 0.8, 3200], [0.028, 0.014, 0.5, 4400], [0.047, 0.02, 0.65, 2300], [0.083, 0.012, 0.3, 3800], [0.105, 0.016, 0.22, 2800]] as const)
-      .forEach(([at, length, volume, pitch]) => noise(at, length, volume, pitch, pitch * 0.6));
+    const c = context!, rate = c.sampleRate;
+    const buffer = c.createBuffer(1, Math.ceil(rate * 0.34), rate);
+    const samples = buffer.getChannelData(0);
+    // un éclat : quelques millisecondes de bruit qui s'éteint aussitôt
+    const grain = (at: number, ms: number, volume: number) => {
+      const from = Math.floor(at * rate), length = Math.floor(ms / 1000 * rate);
+      for (let i = 0; i < length && from + i < samples.length; i++) samples[from + i]! += (Math.random() * 2 - 1) * volume * (1 - i / length) ** 3;
+    };
+    grain(0, 14, 1); // la croûte cède
+    for (let i = 0; i < 45; i++) { const t = Math.random() ** 1.7 * 0.13; grain(t, 1 + Math.random() * 5, (0.25 + Math.random() * 0.75) * (1 - t / 0.16)); }
+    for (let i = 0; i < 16; i++) grain(0.2 + Math.random() * 0.07, 2 + Math.random() * 5, 0.1 + Math.random() * 0.2); // on mâche
+    const source = c.createBufferSource(), low = c.createBiquadFilter(), high = c.createBiquadFilter(), gain = c.createGain();
+    source.buffer = buffer;
+    high.type = 'highpass';
+    high.frequency.value = 700;
+    low.type = 'lowpass';
+    low.frequency.value = 5200;
+    gain.gain.value = 0.72;
+    source.connect(high).connect(low).connect(gain).connect(c.destination);
+    source.start();
+    tone(0, 150, 65, 0.07, 0.3); // la mâchoire
+    tone(0.2, 120, 70, 0.06, 0.12);
   }).catch(() => {});
 }
 

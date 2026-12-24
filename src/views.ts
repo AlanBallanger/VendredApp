@@ -115,10 +115,11 @@ export type Tab = 'infos' | 'menu' | 'guests';
 
 const TABS: [Tab, string][] = [['infos', 'Infos'], ['menu', 'Menu'], ['guests', 'Participants']];
 
-// la part se croque au toucher jusqu'à disparaître, puis elle revient entière
-const BITES = [[104, 37, 16], [90, 58, 15], [80, 22, 17], [72, 82, 19], [52, 20, 19], [22, 32, 21], [50, 60, 25]];
-const teeth = ([x, y, r]: number[]) => [0, 1, 2, 3, 4, 5].map((i) =>
-  `<circle cx="${x! + Math.cos(i * 1.05) * r! * .72}" cy="${y! + Math.sin(i * 1.05) * r! * .72}" r="${r! * .5}"/>`).join('') + `<circle cx="${x}" cy="${y}" r="${r! * .8}"/>`;
+// la part se croque de la pointe vers la croûte : il reste toujours un seul morceau, de plus en plus petit
+// chaque valeur est le haut de la morsure ; tout ce qui est dessous est mangé, avec un bord en traces de dents
+const BITES = [92, 78, 65, 54, 44, 34];
+const teeth = (top: number) => [0, 1, 2, 3, 4, 5, 6, 7].map((i) => `<circle cx="${4 + i * 16}" cy="${top + 11 + (i % 2) * 3}" r="11"/>`).join('')
+  + `<rect x="-10" y="${top + 14}" width="140" height="120"/>`;
 const PIZZA = `<svg class="pizza" viewBox="0 0 120 120" width="120" height="120">
   <mask id="bites" maskUnits="userSpaceOnUse" x="-10" y="-10" width="140" height="140"><rect x="-10" y="-10" width="140" height="140" fill="#fff"/>${BITES.map((b) => `<g class="bite" fill="#000">${teeth(b)}</g>`).join('')}</mask>
   <g class="slice" mask="url(#bites)" stroke="#170f33" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M14 40 Q60 6 106 40 L60 112 Z" fill="#ffcf24"/><path d="M14 40 Q60 6 106 40" fill="none" stroke-width="12" stroke="#d98a1c"/><path d="M14 40 Q60 6 106 40" fill="none"/><circle cx="48" cy="52" r="9" fill="#ff5533"/><circle cx="72" cy="58" r="8" fill="#ff5533"/><circle cx="60" cy="82" r="7" fill="#ff5533"/></g></svg>`;

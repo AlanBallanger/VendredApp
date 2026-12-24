@@ -11,6 +11,11 @@ export const HAIRS = [HAIR, '#170f33', '#7a4a24', '#b7652f', '#e8432a', '#ffcf24
 const p = (d: string, fill = 'none', width = 2.2) => `<path d="${d}" fill="${fill}" stroke-width="${width}"/>`;
 const c = (x: number, y: number, r: number, fill = 'none', width = 2.2) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke-width="${width}"/>`;
 
+// cordon : un trait de couleur cerné de noir
+const rope = (d: string, color: string, w: number) => `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${w + 3.4}"/><path d="${d}" fill="none" stroke="${color}" stroke-width="${w}"/>`;
+const CROP = 'M10 30C12 17 21 11 32 11S52 17 54 30C48 22 40 20 32 20S16 22 10 30Z';
+const star = (x: number, y: number) => p(`M${x} ${y - 6}l1.800 4 4.400.500-3.300 3 1 4.300-3.900-2.300-3.900 2.300 1-4.300-3.300-3 4.400-.500z`, '#ffcf24', 1.6);
+
 // repères : tête centrée en (32,38) de rayon 25, yeux en (24.5,34) et (39.5,34)
 export const ACCESSORIES: Record<string, { label: string; slot: Slot; art: string; back?: string }> = {
   melon: { label: 'Melon', slot: 'tete', art: p('M20 18Q19 1 32 1T44 18Z', HAIR) + p('M11 21Q32 10 53 19Q55 24 49 24Q32 17 15 25Q9 26 11 21Z', HAIR) },
@@ -54,10 +59,28 @@ export const ACCESSORIES: Record<string, { label: string; slot: Slot; art: strin
   plongee: { label: 'Masque de plongée', slot: 'yeux', art: p('M55 36q7 0 6-10V4', 'none', 6) + `<path d="M55 36q7 0 6-10V4" fill="none" stroke="#ff8a3d" stroke-width="2.600"/>` + `<path d="M13 30q0-6 8-6h22q8 0 8 6v7q0 7-9 7q-6 0-7-4q-3-3-6 0q-1 4-7 4q-9 0-9-7z" fill="#5fd4f0" fill-opacity=".45" stroke-width="3.400"/>` + p('M13 31l-6-2', 'none', 3) },
   clown: { label: 'Nez de clown', slot: 'bouche', art: c(32, 43, 6.5, '#ff3d3d', 2) + p('M28.500 41q1-2.500 3.500-2.500', 'none', 1.4) },
   rose: { label: 'Rose', slot: 'bouche', art: p('M24 50Q38 55 54 46', 'none', 2.6) + p('M38 53q5 6 10 1q-6-4-10-1z', '#2fae6a', 1.6) + c(54, 45, 6, '#ff3d6e', 1.8) + p('M52 45q2-3 4 0t-3 2', 'none', 1.3) },
-  fleurs: { label: 'Collier de fleurs', slot: 'cou', art: [[13, 53], [21, 59], [32, 62], [43, 59], [51, 53]].map(([x, y], i) => c(x!, y!, 5.5, ['#ff8ecb', '#ffcf24', '#5fd4f0'][i % 3]!, 1.8) + c(x!, y!, 1.8, WHITE, 1.2)).join('') },
-  chaine: { label: 'Chaîne en or', slot: 'cou', art: p('M11 49Q32 69 53 49', 'none', 6) + `<path d="M11 49Q32 69 53 49" fill="none" stroke="#ffcf24" stroke-width="2.600"/>` + c(32, 61, 6, '#ffcf24', 2) + p('M32 58v6M30 59.500h3.500M30.500 62.500H34', 'none', 1.3) },
   cravate: { label: 'Cravate', slot: 'cou', art: p('M18 55l14 4-7 8zM46 55l-14 4 7 8z', WHITE, 1.8) + p('M28.500 57h7l-2 4 3.500 4.500-5 3-5-3 3.500-4.500z', '#3b5bff', 2) },
   cerises: { label: 'Boucles cerises', slot: 'oreilles', art: [8, 56].map((x) => p(`M${x} 37q-1 6-4 9M${x} 37q1 6 4 10`, 'none', 1.6) + c(x - 3.5, 48, 4, '#e8243c', 1.6) + c(x + 3.5, 49, 4, '#e8243c', 1.6)).join('') },
+  afro: { label: 'Afro', slot: 'cheveux', back: c(32, 29, 29, '%h'), art: p('M10 30C10 16 20 10 32 10S54 16 54 30Q48 21 43 24Q37 18 32 22Q27 18 21 24Q16 21 10 30Z', '%h') },
+  tresses: { label: 'Tresses', slot: 'cheveux', back: [8, 56].map((x) => [34, 42, 50, 58].map((y) => c(x, y, 5, '%h')).join('') + c(x, 63, 2.6, '#ff5533', 1.6)).join(''), art: p('M8 36C7 18 18 11 32 11S57 18 56 36C50 25 39 22 32 14C25 22 14 25 8 36Z', '%h') },
+  couettes: { label: 'Couettes', slot: 'cheveux', back: c(8, 20, 9, '%h') + c(56, 20, 9, '%h'), art: p(CROP, '%h') + c(14, 21, 3, '#ff5533', 1.6) + c(50, 21, 3, '#ff5533', 1.6) },
+  queue: { label: 'Queue de cheval', slot: 'cheveux', back: p('M44 15C62 6 66 24 62 36C60 46 62 52 66 57C54 60 48 50 52 36C53 28 48 24 42 22Z', '%h'), art: p(CROP, '%h') + c(49, 17, 3, '#ff5533', 1.6) },
+  bol: { label: 'Au bol', slot: 'cheveux', art: p('M7 34C5 15 17 9 32 9S59 15 57 34Q50 25 32 25T7 34Z', '%h') },
+  mulet: { label: 'Mulet', slot: 'cheveux', back: p('M12 30Q6 46 1 58Q12 62 22 55V30ZM52 30Q58 46 63 58Q52 62 42 55V30Z', '%h'), art: p(CROP, '%h') },
+  banane: { label: 'Banane', slot: 'cheveux', art: p('M11 30C4 10 20 -2 38 1C54 2 60 13 49 14C58 17 57 25 54 31C46 20 34 19 24 21Q16 23 11 30Z', '%h') + `<path d="M18 13Q30 3 46 7" fill="none" stroke="#fff" stroke-width="1.5" opacity=".45"/>` },
+  dreads: { label: 'Dreadlocks', slot: 'cheveux', back: ['M18 18Q4 26 5 50', 'M24 14Q10 16 11 40', 'M46 18Q60 26 59 50', 'M40 14Q54 16 53 40'].map((d) => rope(d, '%h', 4)).join(''), art: p(CROP, '%h') + ['M22 14Q18 18 17 25', 'M32 12V22', 'M42 14Q46 18 47 25'].map((d) => rope(d, '%h', 3)).join('') },
+  rideaux: { label: 'Raie au milieu', slot: 'cheveux', art: p('M8 37C5 18 17 9 32 13C47 9 59 18 56 37C50 31 49 22 33 17L32 23L31 17C15 22 14 31 8 37Z', '%h') },
+  meches: { label: 'Trois poils', slot: 'cheveux', art: rope('M31 14Q29 2 20 4M32 14Q32 1 39 0M34 14Q40 6 47 10', '%h', 1.6) },
+  echarpe: { label: 'Écharpe', slot: 'cou', art: p('M11 51Q32 66 53 51L56 58Q32 74 8 58Z', '#ff5533') + p('M39 62l8-3 4 9h-9z', '#ff5533') },
+  perles: { label: 'Perles', slot: 'cou', art: [[12, 51], [16, 56], [21, 59.5], [26.5, 61.5], [32, 62], [37.5, 61.5], [43, 59.5], [48, 56], [52, 51]].map(([x, y]) => c(x!, y!, 3, WHITE, 1.6)).join('') },
+  medaille: { label: 'Médaille', slot: 'cou', art: rope('M17 54L32 62L47 54', '#3b5bff', 2.6) + c(32, 62, 5.5, '#ffcf24', 2) + star(32, 62.5) },
+  bavoir: { label: 'Bavoir', slot: 'cou', art: p('M18 54Q32 62 46 54Q50 68 32 68T18 54Z', WHITE, 2) + p('M32 66Q25 61 29 59Q32 59 32 61Q32 59 35 59Q39 61 32 66Z', '#ff3d6e', 1.2) },
+  grelot: { label: 'Grelot', slot: 'cou', art: rope('M13 52Q32 68 51 52', '#e8243c', 3) + c(32, 62, 5.5, '#ffcf24', 2) + p('M28 63h8M32 63v3', 'none', 1.4) },
+  anneaux: { label: 'Créoles', slot: 'oreilles', art: rope('M8 40a5.500 5.500 0 1 0 .1 0M56 40a5.500 5.500 0 1 0 .1 0', '#ffcf24', 2) },
+  etoilesoreilles: { label: 'Boucles étoiles', slot: 'oreilles', art: p('M8 39v6M56 39v6', 'none', 1.4) + star(8, 49) + star(56, 49) },
+  ailes: { label: 'Petites ailes', slot: 'oreilles', art: '', back: p('M14 36C2 18 -2 30 3 35C-2 37 0 45 6 45C3 51 10 55 18 48ZM50 36C62 18 66 30 61 35C66 37 64 45 58 45C61 51 54 55 46 48Z', WHITE) },
+  micro: { label: 'Micro-casque', slot: 'oreilles', art: rope('M9 36Q8 10 32 10T55 36', '#6b6590', 2.4) + p('M4 33h8v13H4z', '#5fd4f0') + rope('M9 45Q11 56 23 54', '#6b6590', 1.8) + c(24, 54, 3.5, INK) },
+  crayon: { label: 'Crayon à l’oreille', slot: 'oreilles', art: rope('M47 36L58 18', '#ffcf24', 4) + p('M55.500 15.500L63 10L60.500 19Z', '#ffe0b0', 1.6) + c(47, 36, 2.8, '#ff8ecb', 1.6) },
 };
 
 export type Robot = { eyes: string; wears: string[]; mood?: string; hair?: string };
