@@ -1,5 +1,5 @@
 // Trois patates mariachi qui traversent l'écran en ondulant : après 20 s, puis toutes les minutes.
-import { maracaShake, mariachiTune } from './sfx';
+import { mariachiTune, unlockSfx } from './sfx';
 
 const INK = '#170f33';
 
@@ -45,8 +45,8 @@ function hurry() {
   document.querySelectorAll('.mariachi').forEach((el) => el.getAnimations({ subtree: true }).forEach((a) => a.updatePlaybackRate(3)));
 }
 
-// trajet de gauche à droite, montée de 0 à 30°, avec une ondulation
-function parade() {
+// traversée avec une montée de 0 à 30° et une ondulation ; reverse : de droite à gauche
+function parade({ reverse = false, delay = 0, foule = false } = {}) {
   const w = innerWidth, h = innerHeight, size = 84, gap = 78;
   const startX = -size, endX = w + gap * 2 + size;
   const rise = Math.min(Math.tan(Math.random() * Math.PI / 6) * (endX - startX), h - 240);
@@ -55,7 +55,8 @@ function parade() {
   const frames = Array.from({ length: 61 }, (_, i) => {
     const t = i / 60, a = t * waves * Math.PI * 2;
     const x = startX + (endX - startX) * t, y = startY - rise * t + Math.sin(a) * amp;
-    return { transform: `translate(${x}px, ${y}px) rotate(${Math.cos(a) * 12}deg)` };
+    const tilt = Math.cos(a) * 12;
+    return { transform: `translate(${reverse ? w - size - x : x}px, ${y}px) rotate(${reverse ? -tilt : tilt}deg)` };
   });
   const duration = 7000 + Math.random() * 2000, lag = duration * gap / (endX - startX);
   [GUITAR, TRUMPET, MARACAS].forEach((art, i) => {
@@ -63,47 +64,38 @@ function parade() {
     el.className = 'mariachi';
     el.setAttribute('aria-hidden', 'true');
     el.innerHTML = art;
+    if (reverse) el.querySelector('svg')!.style.scale = '-1 1'; // elles regardent où elles vont
+    if (foule) { el.classList.add('foule'); el.style.pointerEvents = 'none'; } // la foule ne bloque pas les boutons
     el.addEventListener('pointerdown', hurry); // toucher une patate : l'air des mariachis, et ils pressent le pas
     document.body.append(el);
-    el.animate(frames, { duration, delay: i * lag, fill: 'both' }).onfinish = () => el.remove();
+    el.animate(frames, { duration, delay: delay + i * lag, fill: 'both' }).onfinish = () => el.remove();
   });
 }
 
-// secousse forte : des bandeaux de mariachis sur tout l'écran, un sens sur deux
+// secousse forte : une foule de troupes, chacune son trajet, son sens, son départ et son air
 function crowd() {
-  mariachiTune();
-  const rows = Math.min(7, Math.floor((innerHeight - 20) / 105));
-  const troupe = Math.ceil(innerWidth / 70) + 2;
-  for (let row = 0; row < rows; row++) {
-    const band = document.createElement('div');
-    band.className = 'band';
-    band.setAttribute('aria-hidden', 'true');
-    band.style.top = `${10 + row * (innerHeight - 20) / rows}px`;
-    band.innerHTML = Array.from({ length: troupe }, (_, i) => [GUITAR, TRUMPET, MARACAS][(i + row) % 3]).join('');
-    document.body.append(band);
-    const out = [`translateX(${-troupe * 70 - 20}px)`, `translateX(${innerWidth + 20}px)`];
-    if (row % 2) out.reverse();
-    band.animate(out.map((transform) => ({ transform })), { duration: 4500 + Math.random() * 1500, delay: row * 120, fill: 'both' })
-      .onfinish = () => band.remove();
+  for (let i = 0; i < 7; i++) {
+    const delay = i ? i * 300 + Math.random() * 500 : 0;
+    parade({ reverse: i % 2 === 1, delay, foule: true });
+    setTimeout(() => mariachiTune(true), delay);
   }
 }
 
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const busy = () => document.hidden || !!document.querySelector('.intro, dialog[open]');
 
-// secouer le téléphone : un peu = maracas, plus = la troupe, très fort = la foule
+// secouer le téléphone : moyennement = la troupe, très fort = la foule
 function shaking() {
   let peak = 0, hits = 0, waiting = false, quietUntil = 0;
   const decide = () => {
     const force = peak, count = hits;
     peak = hits = 0;
     waiting = false;
-    if (count < 3 || busy() || document.querySelector('.band')) return;
-    maracaShake();
+    if (count < 3 || force <= 20 || busy() || document.querySelector('.mariachi.foule')) return;
     navigator.vibrate?.(force > 30 ? [80, 40, 80, 40, 160] : 60);
     if (calm()) return;
     if (force > 30) crowd();
-    else if (force > 20 && Date.now() > quietUntil) { quietUntil = Date.now() + 6000; mariachiTune(); parade(); }
+    else if (Date.now() > quietUntil) { quietUntil = Date.now() + 6000; mariachiTune(true); parade({ reverse: Math.random() < 0.5 }); }
   };
   addEventListener('devicemotion', (e) => {
     const a = e.acceleration;
@@ -115,7 +107,10 @@ function shaking() {
   });
   // iPhone : l'accès au mouvement se demande pendant un toucher
   const motion = window.DeviceMotionEvent as unknown as { requestPermission?: () => Promise<string> } | undefined;
-  if (motion?.requestPermission) addEventListener('click', () => { motion.requestPermission!().catch(() => {}); }, { once: true, capture: true });
+  addEventListener('click', () => {
+    unlockSfx();
+    motion?.requestPermission?.().catch(() => {});
+  }, { once: true, capture: true });
 }
 
 export function mariachis() {

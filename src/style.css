@@ -328,12 +328,10 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 
 .mariachi { position: fixed; left: 0; top: 0; z-index: 60; cursor: pointer; }
 .mariachi svg { display: block; overflow: visible; }
-.band { position: fixed; left: 0; z-index: 60; display: flex; pointer-events: none; }
-.band svg { display: block; overflow: visible; flex: none; margin-right: -14px; }
-:is(.mariachi, .band) .strum circle:last-child { animation: strum .25s ease-in-out infinite alternate; }
-:is(.mariachi, .band) .blow { animation: blow .35s ease-in-out infinite alternate; transform-origin: 50px 65px; }
-:is(.mariachi, .band) :is(.shake-l, .shake-r) { animation: shake .18s ease-in-out infinite alternate; transform-origin: 15px 92px; }
-:is(.mariachi, .band) .shake-r { transform-origin: 86px 92px; animation-direction: alternate-reverse; }
+.mariachi .strum circle:last-child { animation: strum .25s ease-in-out infinite alternate; }
+.mariachi .blow { animation: blow .35s ease-in-out infinite alternate; transform-origin: 50px 65px; }
+.mariachi .shake-l, .mariachi .shake-r { animation: shake .18s ease-in-out infinite alternate; transform-origin: 15px 92px; }
+.mariachi .shake-r { transform-origin: 86px 92px; animation-direction: alternate-reverse; }
 @keyframes strum { to { translate: -5px 8px; } }
 @keyframes blow { to { rotate: -8deg; } }
 @keyframes shake { from { rotate: -18deg; } to { rotate: 18deg; } }
