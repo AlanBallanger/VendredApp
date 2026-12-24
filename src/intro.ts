@@ -2,6 +2,7 @@ import './intro.css';
 import { sounds } from './sfx';
 import { fridays, parse, today } from './dates';
 import { icon, type IconName } from './icons';
+import { POPPER } from './tabart';
 
 const SEEN = 'vendredapp.intro';
 const COLORS = ['#ff7a59', '#ffc94d', '#7bd88f', '#4fd1c5', '#6aa9ff', '#a78bfa', '#f472b6'];
@@ -87,7 +88,7 @@ export function intro(onEnter: () => void): void {
   const letters = [...'VendredApp'].map((letter, i) => `<b style="--i:${i}">${letter}</b>`).join('');
   screen.innerHTML = `<div class="beams"></div><div class="floating">${floating}</div><canvas></canvas>
     <div class="stage">
-      <div class="ball"><i></i><i></i><i></i>${icon('party', 64)}</div>
+      <div class="ball"><i></i><i></i><i></i>${POPPER}</div>
       <h1 aria-label="VendredApp">${letters}</h1>
       <p>${countdown()}</p>
       <button>Entrez dans votre Vendrespace</button>

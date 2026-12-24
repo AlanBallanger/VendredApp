@@ -1,3 +1,4 @@
+import { BTN_ART } from './tabart';
 import * as db from './db';
 import { classics, forget, keep, rename, type Classic } from './classics';
 import type { Category, Data, Item, Party, Place, Profile, Unit } from './db';
@@ -132,7 +133,7 @@ const NO_CLASSIC = '<p class="hint">Rien ici pour l\'instant : coche « Garder d
 // bouton qui ouvre les classiques de la catégorie dans une fenêtre par-dessus la fiche d'ajout
 function classicsRow(category: string | undefined): string {
   const list = classics().filter((c) => c.category === category);
-  return `<button type="button" class="classics" data-open-classics>${icon('star', 18)}Mes classiques</button>
+  return `<button type="button" class="classics" data-open-classics>${BTN_ART.classics}Mes classiques</button>
     <dialog class="picker"><header><h2>Mes classiques</h2><button type="button" class="round" data-close-picker aria-label="Fermer">${icon('close')}</button></header>
       ${list.length ? `<div class="fav-list">${list.map((c) => star(c.name)).join('')}</div>` : NO_CLASSIC}</dialog>`;
 }
@@ -178,7 +179,7 @@ export function itemForm(data: Data, partyId: string, start: Partial<Item>, done
     body: `${id
         ? `<label>Quoi<input name="name" maxlength="60" required autocomplete="off" value="${esc(start.name ?? '')}"></label>
       <label class="who-field"><select name="who" aria-label="Apporté par">${options([['', 'Personne pour l\'instant'], ...people(data)], start.profile_id ?? '')}</select></label>`
-        : `<div class="units mode"><label><input type="radio" name="mode" value="bring" checked><span>${icon('hand', 20)}J'apporte</span></label><label><input type="radio" name="mode" value="ask"><span>${icon('users', 20)}Je demande</span></label></div>
+        : `<div class="units mode"><label><input type="radio" name="mode" value="bring" checked><span>${BTN_ART.bring}J'apporte</span></label><label><input type="radio" name="mode" value="ask"><span>${BTN_ART.ask}Je demande</span></label></div>
       ${classicsRow(start.category)}
       <label class="big">Quoi ?<textarea name="name" rows="2" required placeholder="Chips&#10;Olives&#10;Jus de pomme"></textarea><small class="hint">Un produit par ligne, ils seront ajoutés séparément</small></label>`}
       <details class="more"${id ? ' open' : ''}><summary>Détails<i aria-hidden="true"></i></summary>
@@ -188,8 +189,9 @@ export function itemForm(data: Data, partyId: string, start: Partial<Item>, done
         <label>Note<textarea name="note" maxlength="300" rows="2" placeholder="Ex : sans gluten">${esc(start.note ?? '')}</textarea></label>
         </div>
       </details>`,
-    extra: `<div class="units keep"><label><input type="checkbox" name="keep"><span>${icon('star', 18)}Garder dans mes classiques</span></label></div>`,
+    extra: `<div class="units keep"><label><input type="checkbox" name="keep"><span>${BTN_ART.keep}Garder dans mes classiques</span></label></div>`,
     submit: id ? 'Enregistrer' : 'Ajouter',
+    submitArt: BTN_ART.check,
     faces: {
       who: (value, label) => {
         const p = data.profiles.find((x) => x.id === value);

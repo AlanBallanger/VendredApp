@@ -446,3 +446,9 @@ nav.top > div { display: flex; gap: 12px; margin-left: auto; }
 
 /* le nom de l’app sur l’accueil (seul titre sans bouton retour devant) */
 .top > h1:first-child { font-size: 1.65rem; }
+
+/* catégories : autocollant au-dessus du nom */
+.maker .cats span { flex-direction: column; gap: 1px; min-height: 56px; padding: 4px 1px; border-radius: 14px; }
+.maker .cats svg { flex: none; }
+
+.units input:checked + span, button.primary { --sticker: #fffaf0; }

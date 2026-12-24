@@ -34,3 +34,45 @@ export const FACT_ART = {
   info: sticker(-5, shadowed(`<circle cx="32" cy="32" r="25" fill="${SUN}"/>`) + line('M32 30V45') + dot(32, 19, 2.5, INK)),
   edit: sticker(6, shadowed(shape('M11 8H53V42L39 56H11Z', SUN)) + shape('M53 42H39V56Z', CREAM) + line('M20 21H44M20 31H44M20 41H31')),
 };
+
+// catégories de l'éditeur de profil : mêmes autocollants, fond jaune et détails crème
+const cat = (turn: number, body: string) => sticker(turn, body).replace('width="42" height="42"', 'width="32" height="32"');
+export const CAT_ART = {
+  // chapeau de fête à pompon
+  chapeaux: cat(-8, shadowed(shape('M32 12L53 55H11Z', SUN)) + line('M24 29L42 35M18 42L46 52') + dot(32, 11, 7, CREAM)),
+  // faux nez à lunettes et moustache
+  visage: cat(5, shadowed(shape('M32 44C26 37 9 40 8 54C17 60 28 57 32 50C36 57 47 60 56 54C55 40 38 37 32 44Z', SUN)) + dot(18, 20, 11, CREAM) + dot(46, 20, 11, CREAM) + line('M29 18Q32 14 35 18') + `<circle cx="19" cy="21" r="3" fill="${INK}" stroke="none"/><circle cx="45" cy="21" r="3" fill="${INK}" stroke="none"/>`),
+  // banane gominée
+  cheveux: cat(-5, shadowed(shape('M9 55C5 30 16 13 34 13C40 4 56 6 58 18C54 14 48 15 46 19C55 25 57 38 55 55L46 55C46 42 42 35 34 33C26 37 18 36 18 36L18 55Z', SUN)) + line('M17 28Q25 19 37 21')),
+  // nœud papillon
+  style: cat(-7, shadowed(shape('M28 27L8 15V49L28 37Z', SUN) + shape('M36 27L56 15V49L36 37Z', SUN)) + shape('M25 24H39V40H25Z', CREAM)),
+  // grimace : clin d'œil et langue tirée
+  humeur: cat(6, shadowed(`<circle cx="32" cy="32" r="25" fill="${SUN}"/>`) + line('M19 25Q23 20 27 25') + `<circle cx="42" cy="24" r="4" fill="${INK}" stroke="none"/>` + shape('M27 40V47C27 57 41 57 41 47V40Z', '#ff8ecb') + line('M18 39Q32 44 47 38')),
+};
+
+// boutons de la fiche d'ajout ; le fond passe en crème sur les boutons jaunes (--sticker)
+const FILL = 'var(--sticker, #ffcf24)';
+const btn = (turn: number, body: string) => sticker(turn, body).replace('width="42" height="42"', 'width="30" height="30"');
+const STAR = 'M32 6L40 23L58 25L45 38L48 57L32 48L16 57L19 38L6 25L24 23Z';
+
+export const BTN_ART = {
+  // sac de courses
+  bring: btn(-7, line('M22 24V17C22 4 42 4 42 17V24') + shadowed(shape('M11 22H53L49 57H15Z', FILL)) + line('M22 31Q32 42 42 31')),
+  // deux copains
+  ask: btn(4, shadowed(`<circle cx="23" cy="37" r="18" fill="${FILL}"/>`) + shadowed(`<circle cx="44" cy="25" r="15" fill="${CREAM}"/>`) + [[17, 34], [29, 34], [39, 22], [49, 22]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.8" fill="${INK}" stroke="none"/>`).join('') + line('M17 44Q23 50 29 44M39 30Q44 34 49 30')),
+  classics: btn(-8, shadowed(shape(STAR, FILL))),
+  keep: btn(8, shadowed(shape(STAR, FILL)) + dot(48, 48, 12, CREAM) + line('M48 42V54M42 48H54')),
+  check: btn(-4, shadowed(shape('M6 33L17 23L26 32L48 10L59 21L26 54Z', FILL))),
+};
+
+// cotillons de l'écran d'accueil : cornet à rayures, serpentins et confettis
+const ribbon = (d: string, color: string) => `<path d="${d}" fill="none" stroke="${INK}" stroke-width="9"/><path d="${d}" fill="none" stroke="${color}" stroke-width="3.6"/>`;
+export const POPPER = `<svg viewBox="0 0 96 96" width="88" height="88" stroke="${INK}" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+  ${ribbon('M40 40C34 30 46 24 38 12', '#5fd4f0')}${ribbon('M54 46C62 34 66 50 76 36S84 28 88 30', '#ff8ecb')}${ribbon('M50 42C56 32 48 24 60 16', '#3fd69b')}
+  ${shape('M8 88L28 36L60 68Z', '#e9806e')}
+  <path d="M21 54L42 75M15 70L27 82" fill="none" stroke="#fffaf0" stroke-width="6"/>
+  <path d="M8 88L28 36L60 68Z" fill="none"/>
+  <ellipse cx="44" cy="52" rx="23" ry="7" transform="rotate(45 44 52)" fill="${CREAM}"/>
+  ${dot(20, 22, 4.5, SUN)}${dot(72, 16, 5, '#e9806e')}${dot(80, 58, 4.5, '#3fd69b')}${dot(66, 76, 3.5, '#5fd4f0')}
+  <path d="M55 6L61 13L54 17Z" fill="#c3b4ff" stroke-width="3"/><path d="M80 45L90 43L86 52Z" fill="${SUN}" stroke-width="3"/>
+</svg>`;

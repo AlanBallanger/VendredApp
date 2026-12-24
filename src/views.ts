@@ -5,7 +5,7 @@ import { icon, type IconName } from './icons';
 import { colorBox, colorButton, HEADS, onColor } from './wheel';
 import { ACCESSORIES, encodeRobot, EYES, HAIR, MOODS, nickname, parseRobot, robot } from './robot';
 import { avatar, esc } from './ui';
-import { FACT_ART, TAB_ART } from './tabart';
+import { CAT_ART, FACT_ART, TAB_ART } from './tabart';
 
 export const CATEGORIES: [Category, string, IconName][] = [
   ['apero', 'Apéro', 'popcorn'], ['boissons', 'Boissons', 'soda'], ['plats', 'Plats', 'meal'],
@@ -234,7 +234,7 @@ export function profileFields(current: Profile | undefined): string {
     <div class="colors">${colorButton('color', 'Tête', head)}${colorButton('eyes', 'Yeux', look.eyes)}${colorButton('hair', 'Cheveux', look.hair ?? HAIR)}</div>
     ${colorBox()}
     <div class="cats" role="radiogroup" aria-label="Accessoires">${GROUPS.map(([key, text], i) =>
-      `<label class="cat-${key}"><input type="radio" name="cat" value="${key}"${i ? '' : ' checked'}><span>${text}</span></label>`).join('')}</div>
+      `<label class="cat-${key}"><input type="radio" name="cat" value="${key}"${i ? '' : ' checked'}><span>${CAT_ART[key as keyof typeof CAT_ART]}${text}</span></label>`).join('')}</div>
     <fieldset class="picks wears group-humeur" aria-label="Expressions">${Object.entries(MOODS).map(([id, m]) =>
       `<label><input type="radio" name="mood" value="${id}" aria-label="${m.label}"${(look.mood ?? 'content') === id ? ' checked' : ''}><span title="${m.label}">${robot({ eyes: look.eyes, wears: [], mood: id }, '#fffaf0', 46)}</span></label>`).join('')}</fieldset>
     ${GROUPS.filter(([key]) => key !== 'humeur').map(([key, , slots]) => `<fieldset class="picks wears group-${key}" aria-label="Accessoires">${Object.entries(ACCESSORIES).filter(([, a]) => slots.includes(a.slot)).map(([id, a]) =>
