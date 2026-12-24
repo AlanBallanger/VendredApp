@@ -2,7 +2,8 @@ import { musicMuted } from './music';
 import type { Category, Data, Item, Party, Profile, Status, Unit } from './db';
 import { fridays, hour, label, today, parse } from './dates';
 import { icon, type IconName } from './icons';
-import { ACCESSORIES, encodeRobot, EYES, nickname, parseRobot, robot } from './robot';
+import { colorBox, colorButton, HEADS, onColor } from './wheel';
+import { ACCESSORIES, encodeRobot, EYES, MOODS, nickname, parseRobot, robot } from './robot';
 import { avatar, esc } from './ui';
 import { TAB_ART } from './tabart';
 
@@ -11,7 +12,6 @@ export const CATEGORIES: [Category, string, IconName][] = [
   ['desserts', 'Desserts', 'cake'], ['autre', 'Autre', 'box'],
 ];
 const UNIT_NAMES: Record<Unit, string> = { personnes: 'personnes', grammes: 'grammes', bouteilles: 'bouteilles', pieces: 'pièces' };
-const COLORS = ['#ff7a59', '#ffc94d', '#7bd88f', '#4fd1c5', '#6aa9ff', '#a78bfa', '#f472b6', '#ff6b7d'];
 
 const byId = (data: Data, id: string | null) => data.profiles.find((p) => p.id === id);
 
@@ -215,29 +215,39 @@ export function profiles(data: Data, me: Profile | undefined): string {
 }
 
 // accessoires rangés par catégorie, une seule affichée à la fois
-const GROUPS: [string, string, string[]][] = [['chapeaux', 'Chapeaux', ['tete']], ['visage', 'Visage', ['yeux', 'bouche']], ['style', 'Cou et oreilles', ['cou', 'oreilles']]];
+const GROUPS: [string, string, string[]][] = [['chapeaux', 'Chapeaux', ['tete']], ['visage', 'Visage', ['yeux', 'bouche']], ['style', 'Accessoires', ['cou', 'oreilles']], ['humeur', 'Expressions', []]];
 
 export function profileFields(current: Profile | undefined): string {
   const pick = <T>(list: T[]) => list[Math.floor(Math.random() * list.length)]!;
   const look = parseRobot(current?.icon ?? '') ?? { eyes: pick(EYES), wears: [pick(Object.keys(ACCESSORIES))] };
-  const head = current?.color ?? pick(COLORS);
-  const swatches = (name: string, list: string[], chosen: string, label: string) => list.map((color) =>
-    `<label><input type="radio" name="${name}" value="${color}" aria-label="${label} ${color}"${color === chosen ? ' checked' : ''}><span style="background:${color}"></span></label>`).join('');
+  const head = current?.color ?? pick(HEADS);
   return `<div class="maker">
     <div class="preview">${robot(look, head, 118)}</div>
     <input type="hidden" name="icon" value="${encodeRobot(look)}">
     <div class="names"><label>Prénom<input name="name" maxlength="24" required autocomplete="off" value="${esc(current?.name ?? '')}"></label>
     <label>Surnom<input name="nick" maxlength="4" autocomplete="off" value="${esc(nickname(current?.icon ?? ''))}"></label></div>
-    <fieldset class="picks"><legend>Tête</legend>${swatches('color', COLORS, head, 'Tête')}</fieldset>
-    <fieldset class="picks"><legend>Yeux</legend>${swatches('eyes', EYES, look.eyes, 'Yeux')}</fieldset>
+    <input type="hidden" name="color" value="${head}"><input type="hidden" name="eyes" value="${look.eyes}">
+    <div class="colors">${colorButton('color', 'Tête', head)}${colorButton('eyes', 'Yeux', look.eyes)}</div>
+    ${colorBox()}
     <div class="cats" role="radiogroup" aria-label="Accessoires">${GROUPS.map(([key, text], i) =>
       `<label class="cat-${key}"><input type="radio" name="cat" value="${key}"${i ? '' : ' checked'}><span>${text}</span></label>`).join('')}</div>
-    ${GROUPS.map(([key, , slots]) => `<fieldset class="picks wears group-${key}" aria-label="Accessoires">${Object.entries(ACCESSORIES).filter(([, a]) => slots.includes(a.slot)).map(([id, a]) =>
+    <fieldset class="picks wears group-humeur" aria-label="Expressions">${Object.entries(MOODS).map(([id, m]) =>
+      `<label><input type="radio" name="mood" value="${id}" aria-label="${m.label}"${(look.mood ?? 'content') === id ? ' checked' : ''}><span title="${m.label}">${robot({ eyes: look.eyes, wears: [], mood: id }, '#fffaf0', 46)}</span></label>`).join('')}</fieldset>
+    ${GROUPS.filter(([key]) => key !== 'humeur').map(([key, , slots]) => `<fieldset class="picks wears group-${key}" aria-label="Accessoires">${Object.entries(ACCESSORIES).filter(([, a]) => slots.includes(a.slot)).map(([id, a]) =>
       `<label><input type="checkbox" name="wear" value="${id}" data-slot="${a.slot}" aria-label="${a.label}"${look.wears.includes(id) ? ' checked' : ''}><span title="${a.label}">${robot({ eyes: look.eyes, wears: [id] }, '#fffaf0', 46)}</span></label>`).join('')}</fieldset>`).join('')}
   </div>`;
 }
 
 // l'aperçu suit chaque choix ; un seul accessoire par emplacement (tête, yeux, bouche…)
+function refresh(maker: Element): void {
+  const value = (name: string) => maker.querySelector<HTMLInputElement>(`input[name="${name}"]`)!.value;
+  const wears = [...maker.querySelectorAll<HTMLInputElement>('input[name="wear"]:checked')].map((i) => i.value);
+  const look = { eyes: value('eyes'), wears, mood: maker.querySelector<HTMLInputElement>('input[name="mood"]:checked')!.value };
+  maker.querySelector<HTMLInputElement>('input[name="icon"]')!.value = encodeRobot(look);
+  maker.querySelector('.preview')!.innerHTML = robot(look, value('color'), 118);
+  maker.querySelector('.mini')!.innerHTML = robot(look, value('color'), 84);
+}
+onColor(refresh);
 document.addEventListener('change', (e) => {
   const input = e.target as HTMLInputElement;
   const maker = input.closest?.('.maker');
@@ -245,8 +255,5 @@ document.addEventListener('change', (e) => {
   if (input.name === 'wear' && input.checked) {
     maker.querySelectorAll<HTMLInputElement>(`[data-slot="${input.dataset.slot}"]`).forEach((other) => { other.checked = other === input; });
   }
-  const chosen = (name: string) => [...maker.querySelectorAll<HTMLInputElement>(`input[name="${name}"]:checked`)].map((i) => i.value);
-  const look = { eyes: chosen('eyes')[0]!, wears: chosen('wear') };
-  maker.querySelector<HTMLInputElement>('input[name="icon"]')!.value = encodeRobot(look);
-  maker.querySelector('.preview')!.innerHTML = robot(look, chosen('color')[0]!, 118);
+  refresh(maker);
 });

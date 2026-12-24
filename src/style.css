@@ -360,10 +360,8 @@ dialog:has(.maker) header button { pointer-events: auto; }
 .cats input:checked + span { background: var(--lilac); }
 .cats input:focus-visible + span { outline: 3px solid var(--blue); }
 .maker .picks.wears { display: none; grid-template-columns: repeat(5, 1fr); gap: 6px; min-height: 106px; align-content: start; }
-.maker:has([value=chapeaux]:checked) .group-chapeaux, .maker:has([value=visage]:checked) .group-visage, .maker:has([value=style]:checked) .group-style { display: grid; }
+.maker:has([value=chapeaux]:checked) .group-chapeaux, .maker:has([value=visage]:checked) .group-visage, .maker:has([value=style]:checked) .group-style, .maker:has([value=humeur]:checked) .group-humeur { display: grid; }
 .maker .picks.wears > label > span { width: 100%; height: 50px; border-radius: 10px; }
-/* point sur la catégorie qui contient un accessoire porté */
-.maker:has(.group-chapeaux input:checked) .cat-chapeaux span::after, .maker:has(.group-visage input:checked) .cat-visage span::after, .maker:has(.group-style input:checked) .cat-style span::after { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--ink); }
 
 /* « Mes classiques » : bouton qui ouvre une fenêtre */
 .classics { width: 100%; }
@@ -372,3 +370,26 @@ dialog:has(.maker) header button { pointer-events: auto; }
 dialog .shelves .shelf header { display: flex; align-items: center; justify-content: space-between; }
 
 nav.top > div { display: flex; gap: 12px; margin-left: auto; }
+
+/* couleurs de la tête et des yeux : une ligne, puis la petite fenêtre */
+.maker .colors { display: flex; gap: 8px; }
+.maker .colors button { flex: 1; min-height: 46px; }
+.maker .colors i { width: 26px; height: 26px; border: 2px solid var(--ink); border-radius: 50%; }
+.wheelbox { max-width: 360px; margin: auto; border-bottom: var(--line); border-radius: 22px; }
+.wheelbox h2 { font-size: 1rem; }
+.wheelbox .mini { display: flex; justify-content: center; }
+.wheel { position: relative; width: 200px; height: 200px; margin: 10px auto 16px; border: var(--line); border-radius: 50%; touch-action: none; cursor: crosshair; background: radial-gradient(circle closest-side, #fff, #fff0), conic-gradient(red, #ff0, #0f0, #0ff, #00f, #f0f, red); }
+.wheel i { position: absolute; width: 24px; height: 24px; translate: -50% -50%; border: 3px solid var(--ink); border-radius: 50%; box-shadow: 0 0 0 2px #fff; pointer-events: none; }
+.presets { display: flex; justify-content: space-between; gap: 4px; }
+.presets button { width: 32px; height: 32px; min-height: 32px; padding: 0; border: 2px solid var(--ink); border-radius: 50%; box-shadow: none; }
+
+.cats { gap: 4px; }
+.cats span { font-size: .74rem; }
+.cats label { flex: 1 1 auto; }
+.cats span { padding: 0 4px; font-size: .72rem; }
+
+/* accessoire ou expression choisi : fond jaune seul, sans double bordure */
+.maker .picks.wears input:checked + span { box-shadow: none; }
+
+/* les têtes n'ont pas de cadre : pas d'ombre carrée derrière elles */
+.top > a:last-child:not(.round) .avatar.bot { box-shadow: none; }

@@ -25,7 +25,7 @@ const GUITAR = potato('#e23b55', moustache, `<g class="strum">
   <circle cx="42" cy="90" r="6" fill="${INK}"/><path d="M34 96l48-32" stroke="#fffaf0" stroke-width="1.5"/>
   <circle cx="44" cy="84" r="6" fill="#d9a15b"/></g>`);
 
-const TRUMPET = potato('#2438c9', `<circle cx="34" cy="60" r="5" fill="#ff8ecb" stroke="none"/>`, `<g class="blow">
+const TRUMPET = potato('#2438c9', `<circle cx="34" cy="60" r="5" fill="#ff8ecb" stroke="none"/><ellipse cx="49" cy="65" rx="7.5" ry="9" fill="#c8452f"/><ellipse cx="50" cy="65" rx="3.5" ry="5" fill="${INK}" stroke="none"/>`, `<g class="blow">
   <path d="M51 65H84" stroke="#f2b705" stroke-width="7"/><path d="M82 62L98 52V80L82 68Z" fill="#ffcf24"/>
   <path d="M60 65v11h16V65" fill="none" stroke="#f2b705" stroke-width="4"/><path d="M63 62v-7M69 62v-7M75 62v-7"/>
   <circle cx="62" cy="72" r="6" fill="#d9a15b"/></g>`);
