@@ -42,11 +42,15 @@ const MARACAS = potato('#1f9d63', `${moustache}<path d="M44 69q7 9 14 0Z" fill="
 // toute la troupe accélère d'un coup (trajet et instruments), sans se désaligner
 function hurry() {
   mariachiTune();
-  document.querySelectorAll('.mariachi').forEach((el) => el.getAnimations({ subtree: true }).forEach((a) => a.updatePlaybackRate(3)));
+  document.querySelectorAll('.mariachi').forEach(rush);
+}
+
+function rush(el: Element) {
+  el.getAnimations({ subtree: true }).forEach((a) => a.updatePlaybackRate(3));
 }
 
 // traversée avec une montée de 0 à 30° et une ondulation ; reverse : de droite à gauche
-function parade({ reverse = false, delay = 0, foule = false } = {}) {
+function parade({ reverse = false, shaken = false } = {}) {
   const w = innerWidth, h = innerHeight, size = 84, gap = 78;
   const startX = -size, endX = w + gap * 2 + size;
   const rise = Math.min(Math.tan(Math.random() * Math.PI / 6) * (endX - startX), h - 240);
@@ -65,45 +69,32 @@ function parade({ reverse = false, delay = 0, foule = false } = {}) {
     el.setAttribute('aria-hidden', 'true');
     el.innerHTML = art;
     if (reverse) el.querySelector('svg')!.style.scale = '-1 1'; // elles regardent où elles vont
-    if (foule) { el.classList.add('foule'); el.style.pointerEvents = 'none'; } // la foule ne bloque pas les boutons
+    if (shaken) el.style.pointerEvents = 'none'; // ne bloque pas les boutons
     el.addEventListener('pointerdown', hurry); // toucher une patate : l'air des mariachis, et ils pressent le pas
     document.body.append(el);
-    el.animate(frames, { duration, delay: delay + i * lag, fill: 'both' }).onfinish = () => el.remove();
+    el.animate(frames, { duration, delay: i * lag, fill: 'both' }).onfinish = () => el.remove();
+    if (shaken) rush(el);
   });
-}
-
-// secousse forte : une foule de troupes, chacune son trajet, son sens, son départ et son air
-function crowd() {
-  for (let i = 0; i < 7; i++) {
-    const delay = i ? i * 300 + Math.random() * 500 : 0;
-    parade({ reverse: i % 2 === 1, delay, foule: true });
-    setTimeout(() => mariachiTune(true), delay);
-  }
 }
 
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const busy = () => document.hidden || !!document.querySelector('.intro, dialog[open]');
 
-// secouer le téléphone : moyennement = la troupe, très fort = la foule
+// secouer le téléphone : un bandeau rapide avec son air ; tant qu'on secoue, il en arrive d'autres
 function shaking() {
-  let peak = 0, hits = 0, waiting = false, quietUntil = 0;
-  const decide = () => {
-    const force = peak, count = hits;
-    peak = hits = 0;
-    waiting = false;
-    if (count < 3 || force <= 20 || busy() || document.querySelector('.mariachi.foule')) return;
-    navigator.vibrate?.(force > 30 ? [80, 40, 80, 40, 160] : 60);
-    if (calm()) return;
-    if (force > 30) crowd();
-    else if (Date.now() > quietUntil) { quietUntil = Date.now() + 6000; mariachiTune(true); parade({ reverse: Math.random() < 0.5 }); }
-  };
+  let hits = 0, last = 0, nextAt = 0;
   addEventListener('devicemotion', (e) => {
     const a = e.acceleration;
-    const force = Math.hypot(a?.x ?? 0, a?.y ?? 0, a?.z ?? 0);
-    if (force < 12) return;
-    peak = Math.max(peak, force);
-    hits++;
-    if (!waiting) { waiting = true; setTimeout(decide, 600); }
+    if (Math.hypot(a?.x ?? 0, a?.y ?? 0, a?.z ?? 0) <= 20) return;
+    const now = Date.now();
+    hits = now - last > 500 ? 1 : hits + 1;
+    last = now;
+    // 3 à-coups d'affilée, pour ignorer un simple choc
+    if (hits < 3 || now < nextAt || busy()) return;
+    nextAt = now + 700;
+    mariachiTune(true);
+    navigator.vibrate?.(60);
+    if (!calm()) parade({ reverse: Math.random() < 0.5, shaken: true });
   });
   // iPhone : l'accès au mouvement se demande pendant un toucher
   const motion = window.DeviceMotionEvent as unknown as { requestPermission?: () => Promise<string> } | undefined;
