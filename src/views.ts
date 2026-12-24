@@ -11,7 +11,7 @@ export const CATEGORIES: [Category, string, IconName][] = [
   ['apero', 'Apéro', 'popcorn'], ['boissons', 'Boissons', 'soda'], ['plats', 'Plats', 'meal'],
   ['desserts', 'Desserts', 'cake'], ['autre', 'Autre', 'box'],
 ];
-const UNIT_NAMES: Record<Unit, string> = { personnes: 'personnes', grammes: 'grammes', bouteilles: 'bouteilles', pieces: 'pièces' };
+const UNIT_NAMES: Record<Unit, string> = { personnes: 'pers.', grammes: 'gr.', bouteilles: 'bout.', pieces: 'pièces' };
 
 const byId = (data: Data, id: string | null) => data.profiles.find((p) => p.id === id);
 
@@ -90,7 +90,7 @@ export function archives(data: Data, me: Profile): string {
 function quantity(item: Item): string {
   if (!item.qty) return '';
   const unit = item.unit ? UNIT_NAMES[item.unit] : '';
-  return `${item.qty} ${unit}`.trim();
+  return esc(`${item.qty} ${unit}`.trim());
 }
 
 function itemRow(data: Data, item: Item): string {
@@ -139,8 +139,8 @@ export function party(data: Data, me: Profile, current: Party, tab: Tab, editing
     status, glyph, title: status === 'yes' ? 'Participants' : text,
     people: answers.filter((r) => r.status === status).flatMap((r) => byId(data, r.profile_id) ?? []),
   }));
-  const person = (p: Profile) => `<li>${avatar(p, 42)}<strong>${esc(p.name)}</strong>${p.id === me.id
-    ? `<small>moi</small><span class="yes-mark">${icon('check', 28)}</span>` : ''}</li>`;
+  const person = (p: Profile, status: Status, glyph: IconName) => `<li>${avatar(p, 42)}<strong>${esc(p.name)}</strong>${p.id === me.id
+    ? `<small>moi</small><span class="mark ${status}">${icon(glyph, 28)}</span>` : ''}</li>`;
   const reply = ANSWERS.find(([s]) => s === mine?.status);
   const panels: Record<Tab, string> = {
     infos: `<section class="card ticket">
@@ -174,7 +174,7 @@ export function party(data: Data, me: Profile, current: Party, tab: Tab, editing
       </section>
       <section class="card people">
         ${groups.filter((g) => g.status === 'yes' || g.people.length).map((g) => `<header><h3>${g.title}</h3><b>${g.people.length}</b></header>
-          ${g.people.length ? `<ul>${g.people.map(person).join('')}</ul>` : '<p><small>Personne pour le moment</small></p>'}`).join('')}
+          ${g.people.length ? `<ul>${g.people.map((p) => person(p, g.status, g.glyph)).join('')}</ul>` : '<p><small>Personne pour le moment</small></p>'}`).join('')}
       </section>`,
   };
   return `${top(me, heading(current), true)}
