@@ -11,18 +11,41 @@ const text = (form: FormData, key: string) => String(form.get(key) ?? '').trim()
 const optional = (form: FormData, key: string) => text(form, key) || null;
 const people = (data: Data): [string, string][] => data.profiles.map((p) => [p.id, p.name]);
 
+// Profil existant : chaque changement est enregistré tout seul. Nouveau profil : il faut le valider.
 export function profileForm(current: Profile | undefined, done: (id: string) => Promise<void>): void {
-  sheet({
+  const read = (form: FormData) => ({ name: text(form, 'name'), icon: withNickname(text(form, 'icon'), text(form, 'nick')), color: text(form, 'color') });
+  const dialog = sheet({
     title: '',
     body: profileFields(current),
-    submit: 'Valider',
-    save: async (form) => {
-      const row = { name: text(form, 'name'), icon: withNickname(text(form, 'icon'), text(form, 'nick')), color: text(form, 'color') };
+    submit: current ? undefined : 'Valider',
+    save: current ? undefined : async (form) => {
+      const row = read(form);
       if (!row.name) throw new Error('Il manque un prénom');
-      if (current) await db.update('profiles', current.id, row);
-      await done(current?.id ?? await db.insert('profiles', row));
+      await done(await db.insert('profiles', row));
     },
   });
+  if (!current) return;
+  const form = dialog.querySelector('form')!;
+  let saved = JSON.stringify(read(new FormData(form)));
+  let queue = Promise.resolve();
+  let timer = 0;
+  // le minuteur continue même si la fenêtre est fermée entre-temps
+  const later = (e: Event) => {
+    if ((e.target as HTMLInputElement).name === 'cat') return;
+    clearTimeout(timer);
+    timer = window.setTimeout(() => {
+      const row = read(new FormData(form));
+      row.name ||= current.name; // prénom effacé : on garde l'ancien
+      const next = JSON.stringify(row);
+      if (next === saved) return;
+      queue = queue.then(async () => {
+        await db.update('profiles', current.id, row);
+        saved = next;
+        await done(current.id);
+      }).catch(fail);
+    }, 400);
+  };
+  for (const type of ['input', 'change', 'look']) dialog.addEventListener(type, later);
 }
 
 export function placeForm(current: Place | undefined, done: () => Promise<void>): void {
@@ -120,11 +143,12 @@ export function classicsForm(): void {
   const kept = classics();
   const dialog = sheet({
     title: 'Mes classiques',
-    body: `<div class="shelves">${SHELVES.map(([key, text]) => `<div class="shelf">
-      <header><strong>${text}</strong><button type="button" class="round" data-add="${key}" aria-label="Ajouter un classique : ${text}">${icon('plus', 16)}</button></header>
-      <div class="fav-list">${kept.filter((c) => c.category === key).map((c) =>
-        `<span class="fav"><button type="button">${esc(c.name)}</button><button type="button" class="x" data-drop="${key}" data-name="${esc(c.name)}" aria-label="Retirer ${esc(c.name)}">${icon('close', 12)}</button></span>`).join('')}</div>
-    </div>`).join('')}</div>`,
+    // mêmes cases et mêmes couleurs que le menu d'une soirée
+    body: `<div class="menugrid shelves">${SHELVES.map(([key, text]) => `<section class="card menu ${key}">
+      <header><h4>${text}</h4><button type="button" class="round" data-add="${key}" aria-label="Ajouter un classique : ${text}">${icon('plus', 18)}</button></header>
+      <ul>${kept.filter((c) => c.category === key).map((c) =>
+        `<li class="fav-row"><strong>${esc(c.name)}</strong><button type="button" data-drop="${key}" data-name="${esc(c.name)}" aria-label="Retirer ${esc(c.name)}">${icon('close', 14)}</button></li>`).join('')}</ul>
+    </section>`).join('')}</div>`,
   });
   dialog.addEventListener('click', (e) => {
     const add = (e.target as Element).closest<HTMLElement>('[data-add]');
@@ -132,7 +156,7 @@ export function classicsForm(): void {
     if (add) classicForm(add.dataset.add as Category, classicsForm);
     if (drop) {
       forget({ category: drop.dataset.drop as Category, name: drop.dataset.name! } as Classic);
-      drop.closest('.fav')!.remove();
+      drop.closest('li')!.remove();
     }
   });
 }

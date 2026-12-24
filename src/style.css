@@ -54,7 +54,7 @@ button:disabled { opacity: .5; }
 .hero h2 { font-size: clamp(1.7rem, 8.4vw, 2.25rem); line-height: 1.02; color: var(--paper); text-shadow: 3px 3px 0 var(--ink); overflow-wrap: anywhere; }
 .hero p { display: flex; align-items: center; gap: 6px; font-weight: 800; font-size: 1.1rem; }
 .hero .button { font-size: 1.1rem; }
-.faces { display: flex; align-items: center; }
+.faces { display: flex; flex-wrap: wrap; align-items: center; row-gap: 6px; }
 .faces .avatar { margin-right: -8px; }
 .faces .total { font-weight: 800; }
 .faces .avatar + .total { margin-left: 18px; }
@@ -312,7 +312,7 @@ dialog header:has(h2:empty) { justify-content: flex-end; margin-bottom: -26px; p
 * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 input, textarea { -webkit-user-select: text; user-select: text; }
 
-.mariachi { position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none; }
+.mariachi { position: fixed; left: 0; top: 0; z-index: 60; cursor: pointer; }
 .mariachi svg { display: block; overflow: visible; }
 .mariachi .strum circle:last-child { animation: strum .25s ease-in-out infinite alternate; }
 .mariachi .blow { animation: blow .35s ease-in-out infinite alternate; transform-origin: 50px 65px; }
@@ -335,7 +335,11 @@ dialog details.more[open] .more-body { padding: 12px 10px; margin: 0; }
 /* la part de pizza croquée */
 .decor .pizza .slice { pointer-events: visiblePainted; cursor: pointer; }
 .pizza .bite { display: none; }
-.pizza[data-bites="1"] .b1, .pizza[data-bites="2"] :is(.b1, .b2), .pizza[data-bites="3"] .bite { display: inline; }
+.pizza .bite.on { display: inline; }
+.decor .pizza.gone { visibility: hidden; }
+.decor .pizza.gone .slice { visibility: hidden; }
+.pizza.back { animation: pizza-back .5s cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes pizza-back { from { scale: .2; opacity: 0; } }
 .pizza.chomp { animation: chomp .35s ease-in-out; }
 @keyframes chomp { 30% { scale: .88; translate: -4px 6px; } 60% { scale: 1.06; } }
 @media (prefers-reduced-motion: reduce) { .pizza.chomp { animation: none; } }
@@ -359,7 +363,7 @@ dialog:has(.maker) header button { pointer-events: auto; }
 .cats span { display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 40px; border: 2px solid var(--ink); border-radius: 99px; font-size: .8rem; white-space: nowrap; }
 .cats input:checked + span { background: var(--lilac); }
 .cats input:focus-visible + span { outline: 3px solid var(--blue); }
-.maker .picks.wears { display: none; grid-template-columns: repeat(5, 1fr); gap: 6px; min-height: 106px; align-content: start; }
+.maker .picks.wears { display: none; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; min-height: 106px; align-content: start; }
 .maker:has([value=chapeaux]:checked) .group-chapeaux, .maker:has([value=visage]:checked) .group-visage, .maker:has([value=style]:checked) .group-style, .maker:has([value=humeur]:checked) .group-humeur { display: grid; }
 .maker .picks.wears > label > span { width: 100%; height: 50px; border-radius: 10px; }
 
@@ -393,3 +397,17 @@ nav.top > div { display: flex; gap: 12px; margin-left: auto; }
 
 /* les têtes n'ont pas de cadre : pas d'ombre carrée derrière elles */
 .top > a:last-child:not(.round) .avatar.bot { box-shadow: none; }
+
+.actions:empty { display: none; }
+
+/* classiques : même organisation que le menu */
+.menugrid .menu li.fav-row { flex-wrap: nowrap; justify-content: space-between; }
+.fav-row strong { min-width: 0; overflow-wrap: anywhere; font-size: 1rem; }
+.fav-row button { flex: none; width: 30px; height: 30px; min-height: 30px; padding: 0; border: 2px solid var(--ink); border-radius: 50%; box-shadow: none; }
+
+/* bouton « Mes classiques » du compte */
+.card.row.mine { background: var(--lilac); min-height: 76px; padding: 12px 18px 12px 14px; }
+.card.row.mine .lead { display: flex; flex-direction: row; align-items: center; gap: 14px; }
+.mine .bubble { display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; border: var(--line); border-radius: 50%; background: var(--sun); flex: none; }
+.mine strong { font-family: Bungee, sans-serif; font-weight: 400; font-size: 1.1rem; }
+@media (prefers-reduced-motion: reduce) { .pizza.back { animation: none; } }

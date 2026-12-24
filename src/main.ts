@@ -8,7 +8,7 @@ import { addSheet, classicsForm, itemForm, partyForm, placeForm, profileForm } f
 import { confetti, intro } from './intro';
 import { music, musicMuted, toggleMusic } from './music';
 import { mariachis } from './mariachi';
-import { crunch, taps } from './sfx';
+import { clink, crunch, taps } from './sfx';
 import { closeSheet, esc, fail, toast } from './ui';
 import * as views from './views';
 
@@ -159,6 +159,7 @@ app.addEventListener('click', (e) => {
   const beers = (e.target as Element).closest('.beers');
   if (!beers || beers.classList.contains('clink')) return;
   beers.classList.add('clink');
+  clink(); // calé sur le choc, 220 ms après le toucher
   setTimeout(() => {
     const box = beers.getBoundingClientRect();
     celebrate(box.left + box.width / 2, box.top + 30, 30);
@@ -170,12 +171,24 @@ app.addEventListener('click', (e) => {
 app.addEventListener('click', (e) => {
   const pizza = (e.target as Element).closest<SVGElement>('.decor .pizza');
   if (!pizza) return;
-  const bites = (Number(pizza.dataset.bites ?? 0) + 1) % 4;
-  pizza.dataset.bites = String(bites);
-  pizza.classList.remove('chomp');
+  if (pizza.classList.contains('gone')) return;
+  const bites = pizza.querySelectorAll('.bite');
+  const next = pizza.querySelector('.bite:not(.on)');
+  pizza.classList.remove('chomp', 'back');
   void pizza.getBoundingClientRect(); // relance la secousse
-  pizza.classList.add('chomp');
-  if (bites) { crunch(); navigator.vibrate?.(25); }
+  if (next) {
+    next.classList.add('on');
+    pizza.classList.add('chomp');
+  } else { // dernière bouchée : plus rien, puis une nouvelle part arrive
+    pizza.classList.add('gone');
+    setTimeout(() => {
+      bites.forEach((b) => b.classList.remove('on'));
+      pizza.classList.remove('gone');
+      pizza.classList.add('back');
+    }, 1500);
+  }
+  crunch();
+  navigator.vibrate?.(25);
 });
 
 app.addEventListener('keydown', (e) => {

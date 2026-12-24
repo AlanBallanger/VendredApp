@@ -88,3 +88,57 @@ export function crunch(): void {
   context ??= new AudioContext();
   context.resume().then(() => [0, 0.07, 0.15].forEach((at) => noise(at, 0.06, 0.3, 2600, 700))).catch(() => {});
 }
+
+// « La Cucaracha » (air traditionnel) à la trompette, avec maracas
+let singingUntil = 0;
+
+function trumpet(at: number, freq: number, length: number): void {
+  const c = context!;
+  const start = c.currentTime + at;
+  const source = c.createOscillator(), vibrato = c.createOscillator(), depth = c.createGain();
+  const filter = c.createBiquadFilter(), gain = c.createGain();
+  source.type = 'sawtooth';
+  source.frequency.value = freq;
+  vibrato.frequency.value = 6;
+  depth.gain.value = freq * 0.012;
+  vibrato.connect(depth).connect(source.frequency);
+  filter.type = 'lowpass';
+  filter.frequency.value = 2600;
+  gain.gain.setValueAtTime(0.001, start);
+  gain.gain.exponentialRampToValueAtTime(0.11, start + 0.025);
+  gain.gain.setValueAtTime(0.11, start + length * 0.75);
+  gain.gain.exponentialRampToValueAtTime(0.001, start + length);
+  source.connect(filter).connect(gain).connect(c.destination);
+  for (const o of [source, vibrato]) { o.start(start); o.stop(start + length); }
+}
+
+export function mariachiTune(): void {
+  if (musicMuted() || Date.now() < singingUntil) return;
+  singingUntil = Date.now() + 3600;
+  context ??= new AudioContext();
+  context.resume().then(() => {
+    const C = 523.25, D = 587.33, E = 659.25, F = 698.46, A = 880, beat = 0.17;
+    // [note, début, durée] en temps
+    const notes: [number, number, number][] = [
+      [C, 0, 1], [C, 1, 1], [C, 2, 1], [F, 3, 2], [A, 5, 2],
+      [C, 8, 1], [C, 9, 1], [C, 10, 1], [F, 11, 2], [A, 13, 2],
+      [F, 16, 1], [F, 17, 1], [E, 18, 1], [E, 19, 1], [D, 20, 1], [D, 21, 1], [C, 22, 3],
+    ];
+    for (const [f, at, len] of notes) {
+      trumpet(at * beat, f, len * beat * 0.95);
+      trumpet(at * beat, f * 0.794, len * beat * 0.95); // deuxième voix, à la tierce
+    }
+    for (let i = 0; i < 25; i++) noise(i * beat, 0.05, i % 2 ? 0.1 : 0.18, 6000, 5000);
+  }).catch(() => {});
+}
+
+/** Les deux chopes qui trinquent : un tintement de verre, puis la mousse. */
+export function clink(): void {
+  if (musicMuted()) return;
+  context ??= new AudioContext();
+  context.resume().then(() => {
+    [2150, 2870, 4310].forEach((f, i) => tone(0.22, f, f * 0.995, 0.45 - i * 0.1, 0.16 - i * 0.03));
+    tone(0.3, 2400, 2390, 0.3, 0.08, 'triangle');
+    noise(0.34, 0.35, 0.05, 5000, 2500);
+  }).catch(() => {});
+}

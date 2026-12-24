@@ -38,7 +38,7 @@ const count = (n: number) => (n === 0 ? 'Personne pour le moment' : n === 1 ? '1
 const top = (me: Profile, title: string, back: boolean) => `<nav class="top">
   ${back ? `<a class="round" href="#/" aria-label="Accueil">${icon('back')}</a>` : ''}
   <h1>${esc(title)}</h1>
-  <a href="#/profil" aria-label="Changer de profil">${avatar(me, 42)}</a>
+  <a href="#/profil" aria-label="Changer de profil">${avatar(me, 66)}</a>
 </nav>`;
 
 const heading = (party: Party) => party.title || label(party.day);
@@ -63,7 +63,7 @@ function hero(data: Data, party: Party): string {
     <h2>${esc(heading(party))}</h2>
     ${party.title ? `<p>${icon('calendar', 18)}${label(party.day)}</p>` : ''}
     <p>${icon('pin', 18)}${party.cancelled ? 'Soirée annulée' : placeHtml(data, party)}${party.starts_at ? ` à ${hour(party.starts_at)}` : ''}</p>
-    <div class="faces">${coming.slice(0, 7).map((p) => avatar(p, 34)).join('')}<span class="total">${count(headcount(data, party.id))}</span></div>
+    <div class="faces">${coming.slice(0, 7).map((p) => avatar(p, 54)).join('')}<span class="total">${count(headcount(data, party.id))}</span></div>
     <span class="button primary">Voir la soirée${icon('next')}</span>
   </a>`;
 }
@@ -115,12 +115,12 @@ export type Tab = 'infos' | 'menu' | 'guests';
 
 const TABS: [Tab, string][] = [['infos', 'Infos'], ['menu', 'Menu'], ['guests', 'Participants']];
 
-// la part se croque au toucher : trois bouchées, puis elle revient entière
-const BITES = [[104, 37, 15], [90, 58, 13], [83, 24, 14]];
+// la part se croque au toucher jusqu'à disparaître, puis elle revient entière
+const BITES = [[104, 37, 16], [90, 58, 15], [80, 22, 17], [72, 82, 19], [52, 20, 19], [22, 32, 21], [50, 60, 25]];
 const teeth = ([x, y, r]: number[]) => [0, 1, 2, 3, 4, 5].map((i) =>
   `<circle cx="${x! + Math.cos(i * 1.05) * r! * .72}" cy="${y! + Math.sin(i * 1.05) * r! * .72}" r="${r! * .5}"/>`).join('') + `<circle cx="${x}" cy="${y}" r="${r! * .8}"/>`;
 const PIZZA = `<svg class="pizza" viewBox="0 0 120 120" width="120" height="120">
-  <mask id="bites" maskUnits="userSpaceOnUse" x="-10" y="-10" width="140" height="140"><rect x="-10" y="-10" width="140" height="140" fill="#fff"/>${BITES.map((b, i) => `<g class="bite b${i + 1}" fill="#000">${teeth(b)}</g>`).join('')}</mask>
+  <mask id="bites" maskUnits="userSpaceOnUse" x="-10" y="-10" width="140" height="140"><rect x="-10" y="-10" width="140" height="140" fill="#fff"/>${BITES.map((b) => `<g class="bite" fill="#000">${teeth(b)}</g>`).join('')}</mask>
   <g class="slice" mask="url(#bites)" stroke="#170f33" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M14 40 Q60 6 106 40 L60 112 Z" fill="#ffcf24"/><path d="M14 40 Q60 6 106 40" fill="none" stroke-width="12" stroke="#d98a1c"/><path d="M14 40 Q60 6 106 40" fill="none"/><circle cx="48" cy="52" r="9" fill="#ff5533"/><circle cx="72" cy="58" r="8" fill="#ff5533"/><circle cx="60" cy="82" r="7" fill="#ff5533"/></g></svg>`;
 
 const mug = (x: number, rotate: number) => `<g transform="translate(${x} 40) rotate(${rotate} 40 70)" stroke="#170f33" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M70 40 h18 a8 8 0 0 1 8 8 v28 a8 8 0 0 1 -8 8 h-18" fill="none" stroke-width="7"/><path d="M12 36 h58 v76 a6 6 0 0 1 -6 6 h-46 a6 6 0 0 1 -6 -6 z" fill="#ffcf24"/><path d="M12 36 h58 v18 h-58 z" fill="#fffaf0"/><circle cx="22" cy="30" r="14" fill="#fffaf0"/><circle cx="42" cy="24" r="16" fill="#fffaf0"/><circle cx="62" cy="30" r="14" fill="#fffaf0"/><path d="M26 66 v34 M44 66 v34 M60 66 v34" fill="none" stroke-width="4" stroke="#d98a1c"/></g>`;
@@ -200,10 +200,10 @@ export function account(me: Profile): string {
   return `<nav class="top"><a class="round" href="#/" aria-label="Retour">${icon('back')}</a>
       <div><button class="round" data-action="music" aria-label="Musique" aria-pressed="${!musicMuted()}">${musicGlyph()}</button>
       <button class="round logout" data-action="logout" aria-label="Se déconnecter">${icon('out')}</button></div></nav>
-    <div class="showcase">${avatar(me, 170)}<button class="round" data-action="edit-profile" aria-label="Personnaliser mon robot">${icon('edit', 18)}</button></div>
+    <div class="showcase">${avatar(me, 170)}<button class="round" data-action="edit-profile" aria-label="Personnaliser ma tête">${icon('edit', 18)}</button></div>
     <h1 class="myname">${esc(me.name)}</h1>
     <div class="stats">${stat('parties', 'soirées')}${stat('dishes', 'plats apportés')}</div>
-    <button class="card row" data-action="classics"><span class="lead">${icon('star', 22)}<strong>Mes classiques</strong></span>${icon('next', 22)}</button>`;
+    <button class="card row mine" data-action="classics"><span class="lead"><span class="bubble">${icon('star', 24)}</span><strong>Mes classiques</strong></span>${icon('next', 24)}</button>`;
 }
 
 export const musicGlyph = () => icon(musicMuted() ? 'mute' : 'sound');
@@ -246,6 +246,7 @@ function refresh(maker: Element): void {
   maker.querySelector<HTMLInputElement>('input[name="icon"]')!.value = encodeRobot(look);
   maker.querySelector('.preview')!.innerHTML = robot(look, value('color'), 118);
   maker.querySelector('.mini')!.innerHTML = robot(look, value('color'), 84);
+  maker.dispatchEvent(new Event('look', { bubbles: true }));
 }
 onColor(refresh);
 document.addEventListener('change', (e) => {

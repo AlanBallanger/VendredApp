@@ -1,4 +1,6 @@
 // Trois patates mariachi qui traversent l'écran en ondulant : après 20 s, puis toutes les minutes.
+import { mariachiTune } from './sfx';
+
 const INK = '#170f33';
 
 const hat = (band: string) => `<ellipse cx="50" cy="31" rx="47" ry="10" fill="#e8a83a"/>
@@ -55,6 +57,7 @@ function parade() {
     el.className = 'mariachi';
     el.setAttribute('aria-hidden', 'true');
     el.innerHTML = art;
+    el.addEventListener('pointerdown', mariachiTune); // toucher une patate : l'air des mariachis
     document.body.append(el);
     el.animate(frames, { duration, delay: i * lag, fill: 'both' }).onfinish = () => el.remove();
   });
