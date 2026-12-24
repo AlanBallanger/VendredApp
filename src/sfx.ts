@@ -107,43 +107,69 @@ export function pizzaBack(): void {
 // « La Cucaracha » (air traditionnel) à la trompette, avec maracas
 let singingUntil = 0;
 
-function trumpet(at: number, freq: number, length: number): void {
+// cuivre : deux voix à peine désaccordées, attaque qui « s'ouvre », vibrato seulement sur les notes tenues
+function trumpet(at: number, freq: number, length: number, volume: number): void {
   const c = context!;
-  const start = c.currentTime + at;
-  const source = c.createOscillator(), vibrato = c.createOscillator(), depth = c.createGain();
-  const filter = c.createBiquadFilter(), gain = c.createGain();
-  source.type = 'sawtooth';
-  source.frequency.value = freq;
-  vibrato.frequency.value = 6;
-  depth.gain.value = freq * 0.012;
-  vibrato.connect(depth).connect(source.frequency);
-  filter.type = 'lowpass';
-  filter.frequency.value = 2600;
+  const start = c.currentTime + at, end = start + length;
+  const open = c.createBiquadFilter(), body = c.createBiquadFilter(), gain = c.createGain();
+  const vibrato = c.createOscillator(), depth = c.createGain();
+  open.type = 'lowpass';
+  open.frequency.setValueAtTime(700, start);
+  open.frequency.exponentialRampToValueAtTime(5200, start + 0.035);
+  open.frequency.exponentialRampToValueAtTime(2300, end);
+  body.type = 'peaking';
+  body.frequency.value = 1300;
+  body.gain.value = 8;
   gain.gain.setValueAtTime(0.001, start);
-  gain.gain.exponentialRampToValueAtTime(0.11, start + 0.025);
-  gain.gain.setValueAtTime(0.11, start + length * 0.75);
-  gain.gain.exponentialRampToValueAtTime(0.001, start + length);
-  source.connect(filter).connect(gain).connect(c.destination);
-  for (const o of [source, vibrato]) { o.start(start); o.stop(start + length); }
+  gain.gain.exponentialRampToValueAtTime(volume, start + 0.018);
+  gain.gain.exponentialRampToValueAtTime(volume * 0.65, start + length * 0.6);
+  gain.gain.exponentialRampToValueAtTime(0.001, end);
+  vibrato.frequency.value = 6.5;
+  depth.gain.setValueAtTime(0, start);
+  depth.gain.linearRampToValueAtTime(length > 0.18 ? freq * 0.022 : 0, end);
+  vibrato.connect(depth);
+  for (const detune of [-5, 6]) {
+    const source = c.createOscillator();
+    source.type = 'sawtooth';
+    source.detune.value = detune;
+    source.frequency.setValueAtTime(freq * 0.95, start); // la note est « attrapée » par en dessous
+    source.frequency.exponentialRampToValueAtTime(freq, start + 0.035);
+    depth.connect(source.frequency);
+    source.connect(open);
+    source.start(start);
+    source.stop(end);
+  }
+  open.connect(body).connect(gain).connect(c.destination);
+  vibrato.start(start);
+  vibrato.stop(end);
 }
 
 export function mariachiTune(): void {
   if (musicMuted() || Date.now() < singingUntil) return;
-  singingUntil = Date.now() + 2500;
+  singingUntil = Date.now() + 3000;
   context ??= new AudioContext();
   context.resume().then(() => {
-    const C = 523.25, D = 587.33, E = 659.25, F = 698.46, A = 880, beat = 0.11;
-    // [note, début, durée] en temps
-    const notes: [number, number, number][] = [
-      [C, 0, 1], [C, 1, 1], [C, 2, 1], [F, 3, 2], [A, 5, 2],
-      [C, 8, 1], [C, 9, 1], [C, 10, 1], [F, 11, 2], [A, 13, 2],
-      [F, 16, 1], [F, 17, 1], [E, 18, 1], [E, 19, 1], [D, 20, 1], [D, 21, 1], [C, 22, 3],
+    const beat = 0.115;
+    const A4 = 440, Bb = 466.16, C = 523.25, D = 587.33, E = 659.25, F = 698.46, A = 880;
+    // [note, seconde trompette (tierce de la gamme), début, durée] en temps
+    const notes: [number, number, number, number][] = [
+      [C, A4, 0, 1], [C, A4, 1, 1], [C, A4, 2, 1], [F, C, 3, 2], [A, F, 5, 2],
+      [C, A4, 8, 1], [C, A4, 9, 1], [C, A4, 10, 1], [F, C, 11, 2], [A, F, 13, 2],
+      [F, D, 16, 1], [F, D, 17, 1], [E, C, 18, 1], [E, C, 19, 1], [D, Bb, 20, 1], [D, Bb, 21, 1], [C, A4, 22, 4],
     ];
-    for (const [f, at, len] of notes) {
-      trumpet(at * beat, f, len * beat * 0.95);
-      trumpet(at * beat, f * 0.794, len * beat * 0.95); // deuxième voix, à la tierce
+    for (const [high, low, at, len] of notes) {
+      const length = len * beat * (len > 1 ? 0.95 : 0.7); // notes brèves bien détachées
+      trumpet(at * beat, high, length, 0.075);
+      trumpet(at * beat + 0.008, low, length, 0.045);
     }
-    for (let i = 0; i < 25; i++) noise(i * beat, 0.05, i % 2 ? 0.1 : 0.18, 6000, 5000);
+    // guitarrón sur les temps, coups de guitare à contretemps, maracas
+    ([[3, 87.31], [7, 130.81], [11, 87.31], [15, 130.81], [19, 130.81], [22, 87.31]] as const)
+      .forEach(([at, f]) => tone(at * beat, f * 2, f * 1.98, 0.3, 0.22, 'triangle'));
+    [5, 9, 13, 17, 21, 24].forEach((at) => {
+      const chord = at < 15 ? [349.23, 440, 523.25] : at < 22 ? [329.63, 392, 466.16] : [349.23, 440, 523.25];
+      chord.forEach((f, i) => tone(at * beat + i * 0.012, f, f, 0.14, 0.05, 'triangle'));
+    });
+    for (let i = 0; i < 26; i++) noise(i * beat, 0.045, i % 2 ? 0.05 : 0.09, 6500, 5500);
   }).catch(() => {});
 }
 

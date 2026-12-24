@@ -64,10 +64,11 @@ export type Robot = { eyes: string; wears: string[]; mood?: string; hair?: strin
 
 const EYE_X = [24.5, 39.5] as const;
 // un œil : blanc, iris à la couleur choisie (noir si blanc), pupille et éclat, regard de côté
-const eye = (x: number, color: string, iris = 3.9) => {
-  const tint = color === WHITE ? INK : color;
-  return `<ellipse cx="${x}" cy="34" rx="7" ry="8" fill="${WHITE}" stroke-width="1.6"/><g stroke="none"><circle cx="${x + 2.4}" cy="33" r="${iris}" fill="${tint}"/><circle cx="${x + 2.4}" cy="33" r="${iris * 0.6}" fill="${INK}"/><circle cx="${x + 3.5}" cy="31.7" r="1.1" fill="#fff"/></g>`;
-};
+const tint = (color: string) => (color === WHITE ? INK : color);
+// iris à la couleur choisie, pupille et éclat
+const iris = (x: number, y: number, color: string, r: number) => `<g stroke="none"><circle cx="${x}" cy="${y}" r="${r}" fill="${tint(color)}"/><circle cx="${x}" cy="${y}" r="${r * 0.5}" fill="${INK}"/><circle cx="${x + 1.1}" cy="${y - 1.3}" r="1.1" fill="#fff"/></g>`;
+const white = (x: number) => `<ellipse cx="${x}" cy="34" rx="7" ry="8" fill="${WHITE}" stroke-width="1.6"/>`;
+const eye = (x: number, color: string, r = 4.2, y = 33) => white(x) + iris(x + 2.4, y, color, r);
 // paupière : le haut de l'œil au-dessus d'une ligne (hauteurs à gauche et à droite)
 const lid = (x: number, left: number, right: number, head: string) => {
   const side = (y: number) => 7 * Math.sqrt(1 - ((y - 34) / 8) ** 2);
@@ -86,9 +87,9 @@ export const MOODS: Record<string, { label: string; lids?: [number, number][]; b
   dodo: { label: 'Dodo', eyes: () => closed(EYE_X[0]) + closed(EYE_X[1]), mouth: 'M30 51h4' },
   surpris: { label: 'Surpris', eyes: (color) => EYE_X.map((x) => eye(x, color, 2.6)).join(''), mouth: 'M32 47.500a3 3.800 0 1 0 .1 0Z' },
   langue: { label: 'Tire la langue', mouth: 'M25 48q7 5 14 0', extra: p('M28 50v6q4 8 9 0v-6q-4 2-9 0z', '#ff6fa5', 1.8) + p('M32.500 52v5', 'none', 1.2) },
-  louche: { label: 'Louche', eyes: () => EYE_X.map((x, i) => `<ellipse cx="${x}" cy="34" rx="7" ry="8" fill="${WHITE}" stroke-width="1.6"/>` + c(x + (i ? -3 : 3), i ? 37 : 32, 2.8, INK, 0)).join(''), mouth: 'M27 51q3-4 5 0t5 0' },
-  hypno: { label: 'Hypnotisé', eyes: () => EYE_X.map((x) => `<ellipse cx="${x}" cy="34" rx="7" ry="8" fill="${WHITE}" stroke-width="1.6"/>` + p(`M${x} 34a1.200 1.200 0 0 1 2.400 0a2.400 2.400 0 0 1-4.800 0a3.600 3.600 0 0 1 7.200 0a4.800 4.800 0 0 1-9.600 0`, 'none', 1.4)).join(''), mouth: 'M26 49h12q-1 8-6 8t-6-8z' },
-  amour: { label: 'Amoureux', eyes: () => EYE_X.map((x) => p(`M${x} 42C${x - 15} 32 ${x - 6} 22 ${x} 30C${x + 6} 22 ${x + 15} 32 ${x} 42Z`, '#ff3d6e', 1.8)).join(''), mouth: 'M26 48q6 10 12 0z' },
+  louche: { label: 'Louche', eyes: (color) => EYE_X.map((x, i) => white(x) + iris(x + (i ? -2.8 : 2.8), i ? 37 : 32, color, 3.8)).join(''), mouth: 'M27 51q3-4 5 0t5 0' },
+  hypno: { label: 'Hypnotisé', eyes: (color) => EYE_X.map((x) => white(x) + `<g stroke="${tint(color)}">` + p(`M${x} 34a1.200 1.200 0 0 1 2.400 0a2.400 2.400 0 0 1-4.800 0a3.600 3.600 0 0 1 7.200 0a4.800 4.800 0 0 1-9.600 0`, 'none', 1.6) + '</g>').join(''), mouth: 'M26 49h12q-1 8-6 8t-6-8z' },
+  amour: { label: 'Amoureux', eyes: (color) => EYE_X.map((x) => p(`M${x} 42C${x - 15} 32 ${x - 6} 22 ${x} 30C${x + 6} 22 ${x + 15} 32 ${x} 42Z`, color === WHITE ? '#ff3d6e' : color, 1.8)).join(''), mouth: 'M26 48q6 10 12 0z' },
 };
 
 export function parseRobot(icon: string): Robot | undefined {
@@ -119,7 +120,7 @@ export function robot({ eyes, wears, mood = 'content', hair = HAIR }: Robot, hea
     <circle cx="32" cy="38" r="25" fill="${head}"/>
     <path d="M50 21C62 36 56 60 34 62C28 62 23 61 19 59C40 62 55 45 50 21Z" fill="${INK}" opacity=".18" stroke="none"/>
     <path d="M12 33C13 25 18 20 25 17" fill="none" stroke="#fff" stroke-width="3" opacity=".45"/>
-    ${face.eyes ? face.eyes(eyes) : EYE_X.map((x, i) => eye(x, eyes) + (face.lids ? lid(x, ...face.lids[i]!, head) : '')).join('')}
+    ${face.eyes ? face.eyes(eyes) : EYE_X.map((x, i) => eye(x, eyes, 4.2, face.lids ? 36.5 : 33) + (face.lids ? lid(x, ...face.lids[i]!, head) : '')).join('')}
     <path d="${face.mouth}" fill="none"/>${face.extra ?? ''}
     ${worn(['cheveux'])}${worn(['cou'])}${worn(['bouche'])}${worn(['yeux'])}${worn(['tete'])}${worn(['oreilles'])}${face.brows ?? ''}</svg>`;
 }

@@ -21,3 +21,16 @@ export const TAB_ART = {
   menu: art(shadowed(slice) + toppings),
   guests: `<svg viewBox="0 0 76 46" width="63" height="38" aria-hidden="true">${head('#6aa9ff', 'content', -1, 9)}${head('#f472b6', 'content', 43, 9)}${head('#7bd88f', 'content', 21, 1)}</svg>`,
 };
+
+// lignes de l'onglet Infos : mêmes autocollants, un seul fond (jaune) et des détails crème
+const sticker = (turn: number, body: string) => `<svg viewBox="0 0 64 64" width="42" height="42" stroke="${INK}" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><g transform="rotate(${turn} 32 32)">${body}</g></svg>`;
+const SUN = '#ffcf24', CREAM = '#fffaf0';
+const line = (d: string) => `<path d="${d}" fill="none"/>`;
+
+export const FACT_ART = {
+  calendar: sticker(-7, shadowed(shape('M9 12H55V56H9Z', SUN)) + line('M9 26H55M21 6V17M43 6V17') + [21, 32, 43].map((x) => [36, 46].map((y) => `<circle cx="${x}" cy="${y}" r="2.600" fill="${INK}" stroke="none"/>`).join('')).join('')),
+  pin: sticker(6, shadowed(shape('M32 6C9 6 8 32 32 58C56 32 55 6 32 6Z', SUN)) + dot(32, 25, 8, CREAM)),
+  clock: sticker(-6, shadowed(`<circle cx="32" cy="32" r="25" fill="${SUN}"/>`) + dot(32, 32, 17, CREAM) + line('M32 21V32L40 37')),
+  info: sticker(-5, shadowed(`<circle cx="32" cy="32" r="25" fill="${SUN}"/>`) + line('M32 30V45') + dot(32, 19, 2.5, INK)),
+  edit: sticker(6, shadowed(shape('M11 8H53V42L39 56H11Z', SUN)) + shape('M53 42H39V56Z', CREAM) + line('M20 21H44M20 31H44M20 41H31')),
+};

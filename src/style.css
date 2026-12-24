@@ -439,3 +439,5 @@ nav.top > div { display: flex; gap: 12px; margin-left: auto; }
 /* nombre de participants d'une soirée à venir : une tête de l'app sur fond soleil */
 .badge.guests, .card.row > .badge.guests { flex-direction: row; align-items: center; background: var(--sun); gap: 4px; padding: 0 12px 0 4px; min-height: 38px; box-shadow: 3px 3px 0 var(--ink); }
 .badge.guests svg { flex: none; translate: 0 -2px; }
+
+.facts .sticker { display: flex; justify-content: center; width: 42px; flex: none; }

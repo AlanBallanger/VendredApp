@@ -5,7 +5,7 @@ import { icon, type IconName } from './icons';
 import { colorBox, colorButton, HEADS, onColor } from './wheel';
 import { ACCESSORIES, encodeRobot, EYES, HAIR, MOODS, nickname, parseRobot, robot } from './robot';
 import { avatar, esc } from './ui';
-import { TAB_ART } from './tabart';
+import { FACT_ART, TAB_ART } from './tabart';
 
 export const CATEGORIES: [Category, string, IconName][] = [
   ['apero', 'Apéro', 'popcorn'], ['boissons', 'Boissons', 'soda'], ['plats', 'Plats', 'meal'],
@@ -107,8 +107,8 @@ function itemRow(data: Data, item: Item): string {
 
 const ANSWERS: [Status, string, IconName][] = [['yes', 'Je viens', 'check'], ['maybe', 'Peut-être', 'maybe'], ['no', 'Pas cette fois', 'close']];
 
-function fact(glyph: IconName, name: string, value: string, empty: string): string {
-  return `<li><span class="bubble">${icon(glyph, 20)}</span><div><small>${name}</small>${value ? `<strong>${value}</strong>` : `<em>${empty}</em>`}</div></li>`;
+function fact(glyph: keyof typeof FACT_ART, name: string, value: string, empty: string): string {
+  return `<li><span class="sticker">${FACT_ART[glyph]}</span><div><small>${name}</small>${value ? `<strong>${value}</strong>` : `<em>${empty}</em>`}</div></li>`;
 }
 
 export type Tab = 'infos' | 'menu' | 'guests';
@@ -249,6 +249,10 @@ function refresh(maker: Element): void {
   maker.querySelector<HTMLInputElement>('input[name="icon"]')!.value = encodeRobot(look);
   maker.querySelector('.preview')!.innerHTML = robot(look, value('color'), 118);
   maker.querySelector('.mini')!.innerHTML = robot(look, value('color'), 84);
+  maker.querySelectorAll<HTMLInputElement>('input[name="mood"], input[name="wear"]').forEach((i) => {
+    const sample = i.name === 'mood' ? { wears: [], mood: i.value } : { wears: [i.value] };
+    i.nextElementSibling!.innerHTML = robot({ ...sample, eyes: look.eyes, hair: look.hair }, '#fffaf0', 46);
+  });
   maker.dispatchEvent(new Event('look', { bubbles: true }));
 }
 onColor(refresh);
