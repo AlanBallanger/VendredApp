@@ -87,7 +87,7 @@ export function taps(): void {
 const CRUNCHES = [1.12, 2.78] as const;
 const bite = new Audio(biteUrl);
 bite.preload = 'auto';
-bite.volume = 0.3;
+bite.volume = 0.1;
 let hush = 0;
 
 /** Croc dans la part de pizza. */
@@ -103,8 +103,8 @@ export function pizzaBack(): void {
   if (musicMuted()) return;
   context ??= new AudioContext();
   context.resume().then(() => {
-    tone(0, 240, 760, 0.16, 0.09);
-    tone(0.15, 1319, 1319, 0.25, 0.04);
+    tone(0, 240, 760, 0.16, 0.04);
+    tone(0.15, 1319, 1319, 0.25, 0.018);
   }).catch(() => {});
 }
 

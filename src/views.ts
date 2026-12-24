@@ -105,7 +105,7 @@ function itemRow(data: Data, item: Item): string {
   </li>`;
 }
 
-const ANSWERS: [Status, string, IconName][] = [['yes', 'Je viens', 'check'], ['maybe', 'Peut-être', 'maybe'], ['no', 'Pas cette fois', 'close']];
+const ANSWERS: [Status, string, IconName][] = [['yes', 'Je viens', 'check'], ['maybe', 'Peut-être', 'maybe'], ['no', 'Nope', 'close']];
 
 function fact(glyph: keyof typeof FACT_ART, name: string, value: string, empty: string): string {
   return `<li><span class="sticker">${FACT_ART[glyph]}</span><div><small>${name}</small>${value ? `<strong>${value}</strong>` : `<em>${empty}</em>`}</div></li>`;
