@@ -1,4 +1,5 @@
 import './intro.css';
+import { sounds } from './sfx';
 import { fridays, parse, today } from './dates';
 import { icon, type IconName } from './icons';
 
@@ -95,11 +96,17 @@ export function intro(onEnter: () => void): void {
   document.body.classList.add('locked');
 
   const effects = confetti(screen.querySelector('canvas')!);
-  const timers = calm ? [] : [
+  const schedule = () => calm ? [] : [
     window.setTimeout(() => effects.burst(innerWidth / 2, innerHeight * 0.35, 140, 12), 650),
     window.setTimeout(() => effects.burst(innerWidth * 0.15, innerHeight * 0.6, 50, 9), 1500),
     window.setTimeout(() => effects.burst(innerWidth * 0.85, innerHeight * 0.55, 50, 9), 1850),
   ];
+  let timers = schedule();
+  const leaveSound = sounds(screen, () => {
+    timers.forEach(clearTimeout);
+    screen.getAnimations({ subtree: true }).forEach((a) => { a.currentTime = 0; });
+    timers = schedule();
+  });
   screen.addEventListener('pointerdown', (e) => {
     if (!calm && !(e.target as HTMLElement).closest('button')) effects.burst(e.clientX, e.clientY, 40, 7);
   });
@@ -109,6 +116,7 @@ export function intro(onEnter: () => void): void {
   button.addEventListener('click', () => {
     button.disabled = true;
     sessionStorage.setItem(SEEN, '1');
+    leaveSound();
     timers.forEach(clearTimeout);
     const box = button.getBoundingClientRect();
     if (!calm) effects.burst(box.left + box.width / 2, box.top, 180, 15);

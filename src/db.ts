@@ -60,3 +60,12 @@ export async function answer(row: Rsvp): Promise<void> {
 export function watch(onChange: () => void): void {
   client.channel('tout').on('postgres_changes', { event: '*', schema: 'public' }, onChange).subscribe();
 }
+
+export async function stats(profile: string): Promise<{ parties: number; dishes: number }> {
+  const [parties, dishes] = await Promise.all([
+    client.from('rsvps').select('*', { count: 'exact', head: true }).eq('profile_id', profile).eq('status', 'yes'),
+    client.from('items').select('*', { count: 'exact', head: true }).eq('profile_id', profile),
+  ]);
+  for (const { error } of [parties, dishes]) if (error) throw new Error(error.message);
+  return { parties: parties.count ?? 0, dishes: dishes.count ?? 0 };
+}

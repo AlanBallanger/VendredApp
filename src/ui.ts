@@ -33,9 +33,11 @@ type Sheet = {
   save?: (form: FormData) => Promise<void>;
   danger?: { label: string; confirm: string; run: () => Promise<void> };
   extra?: string;
+  /** Habillage du bouton d'une liste déroulante (par nom de champ). */
+  faces?: Record<string, (value: string, text: string) => string>;
 };
 
-function pretty(select: HTMLSelectElement): void {
+function pretty(select: HTMLSelectElement, face?: (value: string, text: string) => string): void {
   const box = document.createElement('div');
   box.className = 'pickbox';
   select.before(box);
@@ -51,7 +53,7 @@ function pretty(select: HTMLSelectElement): void {
   box.append(button, list);
   const paint = () => {
     const chosen = select.selectedOptions[0];
-    button.innerHTML = `<span>${esc(chosen?.textContent ?? '')}</span><i aria-hidden="true"></i>`;
+    button.innerHTML = `${face ? face(select.value, chosen?.textContent ?? '') : `<span>${esc(chosen?.textContent ?? '')}</span>`}<i aria-hidden="true"></i>`;
     list.innerHTML = [...select.options].map((o, i) =>
       `<li><button type="button" data-i="${i}" class="${o.selected ? 'on' : ''}">${esc(o.textContent ?? '')}${o.selected ? icon('check', 16) : ''}</button></li>`).join('');
   };
@@ -78,7 +80,7 @@ function pretty(select: HTMLSelectElement): void {
 
 export const closeSheet = () => document.querySelector('dialog')?.remove();
 
-export function sheet({ title, body, submit, save, danger, extra }: Sheet): HTMLDialogElement {
+export function sheet({ title, body, submit, save, danger, extra, faces }: Sheet): HTMLDialogElement {
   closeSheet();
   const dialog = document.createElement('dialog');
   dialog.innerHTML = `<form><header><h2>${esc(title)}</h2><button type="button" class="round" data-close aria-label="Fermer">${icon('close')}</button></header>
@@ -99,7 +101,7 @@ export function sheet({ title, body, submit, save, danger, extra }: Sheet): HTML
   dialog.querySelector('[data-danger]')?.addEventListener('click', () => { if (confirm(danger!.confirm)) run(danger!.run); });
   dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.remove(); });
   dialog.addEventListener('close', () => dialog.remove());
-  dialog.querySelectorAll<HTMLSelectElement>('select').forEach(pretty);
+  dialog.querySelectorAll<HTMLSelectElement>('select').forEach((s) => pretty(s, faces?.[s.name]));
   dialog.showModal();
   return dialog;
 }

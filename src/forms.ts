@@ -1,9 +1,9 @@
 import * as db from './db';
 import { classics, forget, keep, type Classic } from './classics';
-import type { Data, Item, Party, Place, Profile, Unit } from './db';
+import type { Category, Data, Item, Party, Place, Profile, Unit } from './db';
 import { label, today } from './dates';
 import { icon, type IconName } from './icons';
-import { esc, fail, options, sheet } from './ui';
+import { esc, fail, options, sheet, avatar } from './ui';
 import { profileFields } from './views';
 
 const text = (form: FormData, key: string) => String(form.get(key) ?? '').trim();
@@ -104,7 +104,7 @@ function priceOptions(item: Partial<Item>): [string, string][] {
 }
 
 const UNIT_LOOK: Record<Unit, [IconName, string]> = {
-  personnes: ['users', 'personnes'], bouteilles: ['wine', 'bouteilles'], grammes: ['weight', 'grammes'], pieces: ['box', 'pièces'],
+  personnes: ['users', 'pers.'], bouteilles: ['wine', 'bout.'], grammes: ['weight', 'gr.'], pieces: ['box', 'pièces'],
 };
 
 function unitPicker(category: string, selected: Unit | null | undefined): string {
@@ -116,7 +116,7 @@ function unitPicker(category: string, selected: Unit | null | undefined): string
 
 function classicsRow(category: string | undefined): string {
   const list = classics().filter((c) => c.category === category);
-  if (!list.length) return '';
+  if (!list.length) return '<div class="classics"><small>Mes classiques</small><p class="hint">Rien ici pour l\'instant : coche « Garder dans mes classiques » en bas pour les retrouver.</p></div>';
   return `<div class="classics"><small>Mes classiques</small><div class="fav-list">${list.map((c) =>
     `<span class="fav"><button type="button" data-classic="${esc(c.name)}">${icon('star', 14)}${esc(c.name)}</button><button type="button" class="x" data-forget="${esc(c.name)}" aria-label="Retirer ${esc(c.name)} des classiques">${icon('close', 12)}</button></span>`).join('')}</div></div>`;
 }
@@ -129,21 +129,29 @@ const ADD_TITLES: Record<string, string> = {
 export function itemForm(data: Data, partyId: string, start: Partial<Item>, done: () => Promise<void>): void {
   const id = start.id;
   const dialog = sheet({
-    title: id ? 'Modifier' : (ADD_TITLES[start.category ?? 'autre'] ?? 'Ajouter au menu'),
+    title: id ? '' : (ADD_TITLES[start.category ?? 'autre'] ?? 'Ajouter au menu'),
     body: `${id
         ? `<label>Quoi<input name="name" maxlength="60" required autocomplete="off" value="${esc(start.name ?? '')}"></label>
-      <label>Qui l'apporte ?<select name="who">${options([['', 'Personne pour l\'instant'], ...people(data)], start.profile_id ?? '')}</select></label>`
+      <label class="who-field"><select name="who" aria-label="Apporté par">${options([['', 'Personne pour l\'instant'], ...people(data)], start.profile_id ?? '')}</select></label>`
         : `<div class="units mode"><label><input type="radio" name="mode" value="bring" checked><span>${icon('hand', 20)}J'apporte</span></label><label><input type="radio" name="mode" value="ask"><span>${icon('users', 20)}Je demande</span></label></div>
       ${classicsRow(start.category)}
       <label class="big">Quoi ?<textarea name="name" rows="2" required placeholder="Chips&#10;Olives&#10;Jus de pomme"></textarea><small class="hint">Un produit par ligne, ils seront ajoutés séparément</small></label>`}
-      <details class="more"${id ? ' open' : ''}><summary>${icon('plus', 16)}Détails <small>quantité, prix, note</small></summary>
-        <div class="qtyrow"><label>Quantité<input name="qty" maxlength="40" autocomplete="off" placeholder="Ex : 2 paquets" value="${esc(start.qty ?? '')}"></label>
+      <details class="more"${id ? ' open' : ''}><summary>Détails<i aria-hidden="true"></i></summary>
+        <div class="more-body">
+        <div class="qtyrow"><label>Quantité<input name="qty" maxlength="40" autocomplete="off" value="${esc(start.qty ?? '')}"></label>
         <div class="units" data-units>${unitPicker(start.category ?? 'autre', start.unit)}</div></div>
         <label>Prix<select name="price">${options(priceOptions(start), priceKey(start))}</select></label>
         <label>Note<textarea name="note" maxlength="300" rows="2" placeholder="Ex : sans gluten">${esc(start.note ?? '')}</textarea></label>
+        </div>
       </details>
       <div class="units keep"><label><input type="checkbox" name="keep"><span>${icon('star', 18)}Garder dans mes classiques</span></label></div>`,
     submit: id ? 'Enregistrer' : 'Ajouter',
+    faces: {
+      who: (value, label) => {
+        const p = data.profiles.find((x) => x.id === value);
+        return `<span class="who-face">${p ? avatar(p, 40) : ''}<span><small>Apporté par</small><strong>${esc(p ? label : 'Personne pour l\'instant')}</strong></span></span>`;
+      },
+    },
     save: async (form) => {
       const [min, max] = text(form, 'price').split(':').map((v) => (v ? Number(v) : null));
       const qty = text(form, 'qty') || null;
@@ -223,5 +231,19 @@ export function dayPicker(create: (day: string) => Promise<void>): void {
     body: `<label>Date<input type="date" name="day" required min="${today()}"></label>`,
     submit: 'Créer la soirée',
     save: (form) => create(text(form, 'day')),
+  });
+}
+
+export function classicForm(category: Category, done: () => void): void {
+  sheet({
+    title: 'Nouveau classique',
+    body: '<label>Quoi ?<input name="name" maxlength="60" required autocomplete="off" placeholder="Ex : Chips"></label>',
+    submit: 'Ajouter',
+    save: async (form) => {
+      const name = text(form, 'name');
+      if (!name) throw new Error('Il manque le nom');
+      keep({ name, category, qty: null, unit: null, price_min: null, price_max: null, note: '' });
+      done();
+    },
   });
 }

@@ -4,9 +4,10 @@ import './style.css';
 import * as db from './db';
 import type { Category, Data, Status } from './db';
 import { fridays, label, today } from './dates';
-import { addSheet, itemForm, partyForm, placeForm, profileForm } from './forms';
+import { forget, type Classic } from './classics';
+import { addSheet, classicForm, itemForm, partyForm, placeForm, profileForm } from './forms';
 import { confetti, intro } from './intro';
-import { music } from './music';
+import { music, toggleMusic } from './music';
 import { closeSheet, esc, fail, toast } from './ui';
 import * as views from './views';
 
@@ -33,7 +34,13 @@ async function refresh(): Promise<void> {
 function draw(loaded: Data): void {
   const user = me();
   const [page] = route();
-  if (!user || page === 'profil') app.innerHTML = views.profiles(loaded, user);
+  if (!user) app.innerHTML = views.profiles(loaded, user);
+  else if (page === 'profil') {
+    app.innerHTML = views.account(user);
+    db.stats(user.id).then((s) => {
+      for (const [key, value] of Object.entries(s)) app.querySelector(`[data-stat="${key}"]`)?.replaceChildren(String(value));
+    }).catch(fail);
+  }
   else if (page === 's') {
     const current = openParty();
     if (!current) { location.replace('#/'); return; }
@@ -108,7 +115,14 @@ async function act(button: HTMLElement): Promise<void> {
   switch (action) {
     case 'choose': return choose(id!);
     case 'add-profile': return profileForm(undefined, choose);
-    case 'edit-profile': return profileForm(user, choose);
+    case 'edit-profile': return profileForm(user, refresh);
+    case 'logout': localStorage.removeItem(ME); draw(loaded); return;
+    case 'music': toggleMusic(); draw(loaded); return;
+    case 'add-classic': return classicForm(category as Category, () => draw(loaded));
+    case 'forget-classic':
+      forget({ category: category as Category, name: button.dataset.name! } as Classic);
+      draw(loaded);
+      return;
     case 'create': return create(day!);
     case 'add': return addSheet(loaded, fridays(1)[0]!, create);
     case 'add-place': return placeForm(undefined, refresh);

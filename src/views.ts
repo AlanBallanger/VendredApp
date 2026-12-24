@@ -1,8 +1,11 @@
+import { classics } from './classics';
+import { musicMuted } from './music';
 import type { Category, Data, Item, Party, Profile, Status, Unit } from './db';
 import { fridays, hour, label, today, parse } from './dates';
 import { icon, type IconName } from './icons';
 import { ACCESSORIES, encodeRobot, EYES, parseRobot, robot } from './robot';
 import { avatar, esc } from './ui';
+import { TAB_ART } from './tabart';
 
 export const CATEGORIES: [Category, string, IconName][] = [
   ['apero', 'Apéro', 'popcorn'], ['boissons', 'Boissons', 'soda'], ['plats', 'Plats', 'meal'],
@@ -119,13 +122,6 @@ function fact(glyph: IconName, name: string, value: string, empty: string): stri
 
 export type Tab = 'infos' | 'menu' | 'guests';
 
-// icônes d'onglets dessinées pour l'app : boule à facettes, part de pizza, fêtard
-const art = (body: string) => `<svg viewBox="0 0 32 32" width="28" height="28" fill="none" stroke="#170f33" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${body}</svg>`;
-const TAB_ART: Record<Tab, string> = {
-  infos: art('<path d="M16 2v6"/><circle cx="16" cy="19" r="11" fill="#c3b4ff"/><path d="M5 19h22M7 13h18M7 25h18M16 8c-7 6-7 16 0 22M16 8c7 6 7 16 0 22" stroke-width="1.4"/>'),
-  menu: art('<path d="M4 9Q16 1 28 9L16 30Z" fill="#ffcf24"/><path d="M4 9Q16 1 28 9" stroke="#d98a1c" stroke-width="4"/><circle cx="12" cy="13" r="2.6" fill="#ff5533"/><circle cx="20" cy="14" r="2.4" fill="#ff5533"/><circle cx="16" cy="21" r="2.2" fill="#ff5533"/>'),
-  guests: art('<circle cx="16" cy="20" r="10" fill="#ffc94d"/><path d="M9 13L20 2l2 10Z" fill="#ff8ecb"/><circle cx="20" cy="2.5" r="1.8" fill="#3fd69b"/><path d="M12 19q1.5-2 3 0M19 19q1.5-2 3 0M12 23q5 6 10 0Z" fill="#fffaf0"/>'),
-};
 const TABS: [Tab, string][] = [['infos', 'Infos'], ['menu', 'Menu'], ['guests', 'Participants']];
 
 const PIZZA = `<svg class="pizza" viewBox="0 0 120 120" width="120" height="120"><g stroke="#170f33" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M14 40 Q60 6 106 40 L60 112 Z" fill="#ffcf24"/><path d="M14 40 Q60 6 106 40" fill="none" stroke-width="12" stroke="#d98a1c"/><path d="M14 40 Q60 6 106 40" fill="none"/><circle cx="48" cy="52" r="9" fill="#ff5533"/><circle cx="72" cy="58" r="8" fill="#ff5533"/><circle cx="60" cy="82" r="7" fill="#ff5533"/></g></svg>`;
@@ -201,11 +197,28 @@ export function places(data: Data, me: Profile): string {
     <button class="primary" data-action="add-place">${icon('plus')}Ajouter un lieu</button>`;
 }
 
+const SHELVES: [string, string][] = [['apero', 'Apéro'], ['boissons', 'Boissons'], ['plats', 'Plats'], ['desserts', 'Desserts'], ['autre', 'Autre']];
+
+export function account(me: Profile): string {
+  const kept = classics();
+  const stat = (key: string, text: string) => `<div class="card stat ${key}"><strong data-stat="${key}">…</strong><small>${text}</small></div>`;
+  return `<nav class="top"><a class="round" href="#/" aria-label="Retour">${icon('back')}</a>
+      <button class="round logout" data-action="logout" aria-label="Se déconnecter">${icon('out')}</button></nav>
+    <div class="showcase">${avatar(me, 170)}<button class="round" data-action="edit-profile" aria-label="Personnaliser mon robot">${icon('edit', 18)}</button></div>
+    <h1 class="myname">${esc(me.name)}</h1>
+    <div class="stats">${stat('parties', 'soirées')}${stat('dishes', 'plats apportés')}</div>
+    <section class="card shelves"><h3>Mes classiques</h3>${SHELVES.map(([key, text]) => `<div class="shelf">
+      <header><strong>${text}</strong><button class="round" data-action="add-classic" data-category="${key}" aria-label="Ajouter un classique : ${text}">${icon('plus', 16)}</button></header>
+      <div class="fav-list">${kept.filter((c) => c.category === key).map((c) =>
+        `<span class="fav"><button type="button">${esc(c.name)}</button><button type="button" class="x" data-action="forget-classic" data-category="${key}" data-name="${esc(c.name)}" aria-label="Retirer ${esc(c.name)}">${icon('close', 12)}</button></span>`).join('')}</div>
+    </div>`).join('')}</section>
+    <button class="card row music" data-action="music" aria-pressed="${!musicMuted()}"><span>${icon(musicMuted() ? 'mute' : 'sound', 22)}<strong>Musique</strong></span><b>${musicMuted() ? 'Coupée' : 'Activée'}</b></button>`;
+}
+
 export function profiles(data: Data, me: Profile | undefined): string {
   return `<nav class="top">${me ? `<a class="round" href="#/" aria-label="Retour">${icon('back')}</a>` : ''}<h1>Qui es-tu ?</h1></nav>
     <div class="grid">${data.profiles.map((p) => `<button class="${p.id === me?.id ? 'on' : ''}" data-action="choose" data-id="${p.id}">${avatar(p, 56)}<span>${esc(p.name)}</span></button>`).join('')}</div>
-    <button class="primary" data-action="add-profile">${icon('plus')}Nouveau profil</button>
-    ${me ? `<button class="ghost" data-action="edit-profile">${icon('edit')}Modifier mon profil</button>` : ''}`;
+    <button class="primary" data-action="add-profile">${icon('plus')}Nouveau profil</button>`;
 }
 
 export function profileFields(current: Profile | undefined): string {
