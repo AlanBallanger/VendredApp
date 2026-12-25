@@ -1,4 +1,4 @@
-// « clique pas » : 10 secondes d'appli ivre et impossible à utiliser. Aucune action réelle ne passe.
+// « clique pas » : 10 secondes d'appli ivre et pénible. On peut naviguer, mais rien ne se modifie.
 import { parade } from './mariachi';
 
 const ERRORS = ['Erreur 418 : patate introuvable', 'Trop de bière dans le serveur', 'Ton doigt a été refusé', 'Mise à jour du houblon…', 'Hic. Réessaie jamais'];
@@ -12,6 +12,7 @@ export function chaos(): void {
   const timers: number[] = [];
   const animations: Animation[] = [];
   const moved = new Set<HTMLElement>();
+  const dodged = new WeakSet<HTMLElement>();
   const texts: [Text, string, string][] = [];
   const at = (ms: number, run: () => void) => timers.push(window.setTimeout(run, ms));
 
@@ -33,11 +34,13 @@ export function chaos(): void {
     el.style.rotate = `${turn}deg`;
   };
 
-  // les boutons se sauvent dès qu'un doigt approche
+  // les boutons se sauvent une fois : au deuxième essai on les attrape
   const dodge = (x: number, y: number) => {
-    document.querySelectorAll<HTMLElement>('#app button, #app a, .chaos button').forEach((el) => {
+    document.querySelectorAll<HTMLElement>('#app button, #app a').forEach((el) => {
+      if (dodged.has(el)) return;
       const r = el.getBoundingClientRect();
       if (Math.hypot(r.x + r.width / 2 - x, r.y + r.height / 2 - y) > Math.max(90, r.width / 2 + 30)) return;
+      dodged.add(el);
       const [dx, dy] = (el.style.translate || '0px 0px').split(' ').map((v) => parseFloat(v) || 0);
       // nouvelle place au hasard, toujours à l'écran
       shift(el, dx + rand(10, Math.max(11, innerWidth - r.width - 10)) - r.x, dy + rand(60, innerHeight - r.height - 20) - r.y, rand(-25, 25));
@@ -50,32 +53,26 @@ export function chaos(): void {
     box.className = 'oops';
     box.style.top = `${rand(18, 65)}%`;
     box.innerHTML = `<strong>${ERRORS[Math.floor(rand(0, ERRORS.length))]}</strong><button>OK</button>`;
+    box.querySelector('button')!.onclick = () => box.remove();
     layer.append(box);
+    at(1500, () => box.remove());
   };
 
-  // aucun toucher n'atteint l'appli : rien ne peut être modifié ni supprimé par accident
-  let lastTroupe = 0, lastY = 0;
+  // passent seulement la navigation et le « OK » : rien ne peut être modifié ni supprimé par accident
+  let lastTroupe = 0;
   const swallow = (e: Event) => {
+    if (e.type === 'pointerdown') {
+      const { clientX, clientY } = e as PointerEvent;
+      dodge(clientX, clientY);
+      if (!calm && Date.now() - lastTroupe > 2500) { lastTroupe = Date.now(); parade({ reverse: Math.random() < 0.5, shaken: true }); }
+    }
+    if ((e.target as Element).closest?.('a[href^="#"], [data-action="tab"], .oops button')) return;
     e.preventDefault();
     e.stopImmediatePropagation();
-    if (e.type !== 'pointerdown') return;
-    const { clientX, clientY } = e as PointerEvent;
-    dodge(clientX, clientY);
-    popup();
-    if (!calm && Date.now() - lastTroupe > 600) { lastTroupe = Date.now(); parade({ reverse: Math.random() < 0.5, shaken: true }); }
   };
   for (const type of ['pointerdown', 'pointerup', 'click', 'submit', 'keydown', 'contextmenu']) {
     addEventListener(type, swallow, { capture: true, signal: stop.signal });
   }
-  addEventListener('pointermove', (e) => dodge(e.clientX, e.clientY), { capture: true, signal: stop.signal });
-  // défilement à l'envers
-  addEventListener('touchstart', (e) => { lastY = e.touches[0].clientY; }, { capture: true, signal: stop.signal });
-  addEventListener('touchmove', (e) => {
-    e.preventDefault();
-    const y = e.touches[0].clientY;
-    scrollBy(0, (y - lastY) * 1.5);
-    lastY = y;
-  }, { capture: true, passive: false, signal: stop.signal });
 
   const end = () => {
     stop.abort();
@@ -121,13 +118,14 @@ export function chaos(): void {
     at(700, () => hic.remove());
   });
 
-  [1800, 3600, 6000, 8000].forEach((ms) => at(ms, popup));
+  [2500, 6500].forEach((ms) => at(ms, popup));
 
   // gravité : tout tombe en bas de l'écran
   at(3500, () => {
     document.querySelectorAll<HTMLElement>('#app button, #app .mine > *, #app > * > :not(:has(button))').forEach((el, i) => {
       const r = el.getBoundingClientRect();
       at(i * 70, () => shift(el, rand(-30, 30), Math.max(0, innerHeight - r.bottom - rand(0, 40)), rand(-35, 35)));
+      at(1800 + i * 40, () => shift(el, 0, 0)); // puis chacun remonte à sa place
     });
   });
 }
