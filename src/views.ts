@@ -209,7 +209,7 @@ export function account(me: Profile): string {
     <div class="stats">${stat('parties', 'soirées')}${stat('dishes', 'plats apportés')}</div>
     <button class="card mine succes" data-action="badges"><span class="head"><strong>Mes succès</strong><b class="badge">…</b></span><span class="medals"></span></button>
     <button class="card row mine" data-action="classics"><span class="lead"><span class="bubble">${icon('star', 24)}</span><strong>Mes classiques</strong></span>${icon('next', 24)}</button>
-    <button class="ugly" data-action="finger">clique<br>pas</button>`;
+    <button class="ugly" data-action="chaos">clique<br>pas</button>`;
 }
 
 export const musicGlyph = () => icon(musicMuted() ? 'mute' : 'sound');

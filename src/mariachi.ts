@@ -50,7 +50,7 @@ function rush(el: Element) {
 }
 
 // traversée avec une montée de 0 à 30° et une ondulation ; reverse : de droite à gauche
-function parade({ reverse = false, shaken = false } = {}) {
+export function parade({ reverse = false, shaken = false } = {}) {
   const w = innerWidth, h = innerHeight, size = 84, gap = 78;
   const startX = -size, endX = w + gap * 2 + size;
   const rise = Math.min(Math.tan(Math.random() * Math.PI / 6) * (endX - startX), h - 240);

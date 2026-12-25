@@ -6,7 +6,7 @@ import type { Category, Data, Status } from './db';
 import { fridays, label, today } from './dates';
 import { badgesSheet, fillBadges } from './badges';
 import { addSheet, classicsForm, itemForm, partyForm, placeForm, profileForm } from './forms';
-import { finger } from './finger';
+import { chaos } from './chaos';
 import { confetti, intro } from './intro';
 import { music, musicMuted, toggleMusic } from './music';
 import { mariachis } from './mariachi';
@@ -127,7 +127,7 @@ async function act(button: HTMLElement): Promise<void> {
       button.innerHTML = views.musicGlyph();
       button.setAttribute('aria-pressed', String(!musicMuted()));
       return;
-    case 'finger': return finger();
+    case 'chaos': return chaos();
     case 'badges': return badgesSheet();
     case 'classics': return classicsForm();
     case 'create': return create(day!);
