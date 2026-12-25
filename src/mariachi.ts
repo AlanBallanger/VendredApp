@@ -91,7 +91,7 @@ function shaking() {
     last = now;
     // 3 à-coups d'affilée, pour ignorer un simple choc
     if (hits < 3 || now < nextAt || busy()) return;
-    nextAt = now + 700;
+    nextAt = now + 350;
     mariachiTune(true);
     navigator.vibrate?.(60);
     if (!calm()) parade({ reverse: Math.random() < 0.5, shaken: true });

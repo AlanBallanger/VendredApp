@@ -477,3 +477,28 @@ svg.locked { filter: grayscale(1); opacity: .4; }
 .trophies strong { font-size: .8rem; margin-top: 4px; }
 .trophies small { font-size: .7rem; font-weight: 700; opacity: .7; }
 .card.succes { width: 100%; background: var(--lilac); }
+
+/* le gros bouton d'arcade, et son doigt */
+.ugly { position: fixed; right: 14px; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 5; width: 56px; height: 56px; padding: 0; border: 3px solid #170f33; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #ffb0a0 0 9%, #ff5533 30%, #d8301c); color: #fffaf0; font: 9px Bungee, sans-serif; text-shadow: 1px 1px 0 #170f33; box-shadow: 0 5px 0 #8f1b10, 0 5px 0 3px #170f33; animation: ugly-hop 2.2s ease-in-out infinite; }
+.ugly:active { translate: 0 4px; box-shadow: 0 1px 0 #8f1b10, 0 1px 0 3px #170f33; animation: none; }
+@keyframes ugly-hop { 0%, 60%, 100% { transform: none; } 68% { transform: translateY(-14px) rotate(-10deg) scale(1.08); } 76% { transform: rotate(9deg) scale(1.1, .9); } 84% { transform: translateY(-6px) rotate(-5deg); } 92% { transform: rotate(2deg); } }
+.finger { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; overflow: hidden; background: #170f33; cursor: pointer; animation: finger-in .2s; }
+.finger > * { grid-area: 1 / 1; }
+.finger .rays { width: 250vmax; height: 250vmax; place-self: center; position: absolute; background: repeating-conic-gradient(#2438c9 0 10deg, transparent 0 20deg); animation: finger-spin 8s linear infinite; }
+.finger .hand { position: relative; width: min(90vw, 56vh); animation: finger-rise .8s cubic-bezier(.2, 1.6, .4, 1) both, finger-shake .12s 1.5s 6 alternate; }
+.finger svg { display: block; width: 100%; overflow: visible; filter: drop-shadow(8px 10px 0 #0006); }
+.finger .tall { transform-box: fill-box; transform-origin: bottom; animation: finger-pop .6s .9s cubic-bezier(.2, 2.2, .4, 1) both; }
+.finger .ring { width: 60vw; aspect-ratio: 1; border: 10px solid #ffcf24; border-radius: 50%; opacity: 0; animation: finger-ring .8s 1.1s ease-out; }
+.finger .ring.late { border-color: #ff8ecb; animation-delay: 1.35s; }
+.finger i { width: 14px; height: 30px; border-radius: 7px; background: var(--c); opacity: 0; animation: finger-spark 1s calc(1.15s + var(--d)) ease-out infinite; }
+.finger strong { position: absolute; bottom: 7vh; justify-self: center; font: 56px Bungee, sans-serif; color: #ffcf24; text-shadow: 5px 5px 0 #000; animation: finger-slam .4s 1.5s cubic-bezier(.2, 1.8, .4, 1) both; }
+@keyframes finger-in { from { opacity: 0; } }
+@keyframes finger-spin { to { rotate: 360deg; } }
+@keyframes finger-rise { from { translate: 0 100vh; rotate: -40deg; } }
+@keyframes finger-pop { from { scale: 1 .25; } }
+@keyframes finger-shake { from { rotate: -5deg; } to { rotate: 5deg; } }
+@keyframes finger-ring { from { scale: .2; opacity: 1; } to { scale: 2.6; opacity: 0; } }
+@keyframes finger-spark { from { transform: rotate(var(--a)) translateY(-10vh) scale(.4); opacity: 1; } to { transform: rotate(var(--a)) translateY(-60vh) scale(1); opacity: 0; } }
+@keyframes finger-slam { from { scale: 4; opacity: 0; } }
+.mine:has(+ .ugly) { margin-bottom: 80px; } /* le dernier bloc reste atteignable au-dessus du bouton */
+@media (prefers-reduced-motion: reduce) { .ugly { animation: none; } }
