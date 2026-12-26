@@ -152,6 +152,12 @@ async function act(button: HTMLElement): Promise<void> {
   }
 }
 
+// la marge du bas seulement si le contenu arrive jusqu'à la pizza : sinon la page défile pour rien
+new ResizeObserver(() => {
+  const last = app.querySelector('.decor')?.previousElementSibling;
+  app.classList.toggle('long', !!last && last.getBoundingClientRect().bottom + scrollY > innerHeight - 90);
+}).observe(app);
+
 app.addEventListener('click', (e) => {
   const button = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-action]');
   if (!button) return;
