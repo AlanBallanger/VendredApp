@@ -103,8 +103,8 @@ export function pizzaBack(): void {
   if (musicMuted()) return;
   context ??= new AudioContext();
   context.resume().then(() => {
-    tone(0, 240, 760, 0.16, 0.04);
-    tone(0.15, 1319, 1319, 0.25, 0.018);
+    tone(0, 240, 760, 0.16, 0.16);
+    tone(0.15, 1319, 1319, 0.25, 0.07);
   }).catch(() => {});
 }
 

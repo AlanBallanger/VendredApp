@@ -10,7 +10,8 @@ import { chaos } from './chaos';
 import { confetti, intro } from './intro';
 import { music, musicMuted, toggleMusic } from './music';
 import { mariachis } from './mariachi';
-import { clink, crunch, pizzaBack, shatter, taps } from './sfx';
+import { crunch, pizzaBack, taps } from './sfx';
+import { cheers } from './beers';
 import { closeSheet, esc, fail, toast } from './ui';
 import * as views from './views';
 
@@ -49,7 +50,11 @@ function draw(loaded: Data): void {
   else if (page === 's') {
     const current = openParty();
     if (!current) { location.replace('#/'); return; }
+    // la pizza et les bières restent les mêmes d'un dessin à l'autre : une animation en cours n'est pas coupée
+    const decor = app.querySelector('.decor');
+    decor?.querySelector('.pizza')?.classList.remove('chomp', 'back');
     app.innerHTML = views.party(loaded, user, current, tab, editing);
+    if (decor) app.querySelector('.decor')?.replaceWith(decor);
     bounce(loaded, current.id);
   } else if (page === 'lieux') app.innerHTML = views.places(loaded, user);
   else if (page === 'archives') app.innerHTML = views.archives(loaded, user);
@@ -167,35 +172,7 @@ app.addEventListener('click', (e) => {
     .finally(() => { button.disabled = false; });
 });
 
-// trinquer en rafale : de plus en plus fort, et la 5e fois les chopes se brisent
-let rounds = 0;
-let cooldown = 0;
-let settle = 0;
-app.addEventListener('click', (e) => {
-  const beers = (e.target as Element).closest<SVGElement>('.beers');
-  if (!beers || beers.classList.contains('smash')) return;
-  clearTimeout(cooldown);
-  clearTimeout(settle);
-  // un nouveau toucher relance le choc sans attendre la fin du précédent
-  beers.classList.remove('clink');
-  beers.getBoundingClientRect(); // force le navigateur à repartir de zéro
-  rounds++;
-  if (rounds >= 5) {
-    rounds = 0;
-    beers.classList.add('smash');
-    shatter();
-    setTimeout(() => navigator.vibrate?.([60, 40, 120]), 220);
-    setTimeout(() => beers.classList.remove('smash'), 2400);
-    return;
-  }
-  beers.dataset.round = String(rounds);
-  beers.classList.add('clink');
-  clink(rounds); // calé sur le choc, 220 ms après le toucher
-  const buzz = 10 * rounds;
-  setTimeout(() => navigator.vibrate?.(buzz), 220);
-  settle = window.setTimeout(() => beers.classList.remove('clink'), 700);
-  cooldown = window.setTimeout(() => { rounds = 0; }, 2500); // sans nouveau toucher, retour au cooldowne
-});
+cheers(app);
 
 app.addEventListener('click', (e) => {
   const pizza = (e.target as Element).closest<SVGElement>('.decor .pizza');
