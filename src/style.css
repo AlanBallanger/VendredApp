@@ -6,10 +6,14 @@
   --drop: 4px 4px 0 var(--ink);
   --display: "Bungee", "Arial Black", sans-serif;
   font-family: "Bricolage Grotesque Variable", system-ui, sans-serif;
-  background: var(--blue); color: var(--paper);
+  color: var(--paper);
+  /* les points sur la racine couvrent tout l'écran, même quand la page est courte ; en haut ils s'estompent
+     pour rejoindre sans coupure la barre du téléphone, qui ne peut être que d'une couleur unie */
+  background: linear-gradient(var(--blue), #2438c900) top / 100% 48px no-repeat,
+    radial-gradient(#ffffff1f 1.5px, transparent 1.6px) 0 0 / 14px 14px, var(--blue);
 }
 * { box-sizing: border-box; }
-body { margin: 0; -webkit-tap-highlight-color: transparent; background-image: radial-gradient(#ffffff1f 1.5px, transparent 1.6px); background-size: 14px 14px; }
+body { margin: 0; -webkit-tap-highlight-color: transparent; }
 main { max-width: 480px; margin: 0 auto; padding: max(12px, env(safe-area-inset-top)) 12px max(16px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; }
 /* page longue : de quoi faire remonter la fin au-dessus de la pizza et des bières */
 main.long:has(.decor) { padding-bottom: 150px; }
@@ -283,6 +287,7 @@ textarea { min-height: 80px; resize: vertical; }
 .preview { display: flex; justify-content: center; }
 .wears span { width: 56px; height: 56px; border-radius: 14px; background: #fff; }
 .wears input:checked + span { background: var(--sun); }
+.wears span { overflow: hidden; }
 
 .who-field .pickbtn { min-height: 60px; padding: 6px 14px 6px 10px; }
 .who-face { display: flex; align-items: center; gap: 12px; min-width: 0; }
@@ -389,6 +394,9 @@ dialog:has(.maker) header button { pointer-events: auto; }
 dialog .shelves .shelf header { display: flex; align-items: center; justify-content: space-between; }
 
 nav.top > div { display: flex; gap: 12px; margin-left: auto; }
+.top.party { gap: 8px; }
+.top.party .round { width: 40px; height: 40px; min-height: 40px; }
+.top.party h1 { font-size: calc(1.35rem - 2px); min-width: 0; }
 
 /* couleurs de la tête et des yeux : une ligne, puis la petite fenêtre */
 .maker .colors { display: flex; gap: 8px; }
@@ -486,7 +494,7 @@ svg.locked { filter: grayscale(1); opacity: .4; }
 .chaos .oops { position: absolute; left: 12%; right: 12%; display: grid; gap: 12px; padding: 16px; border: 4px solid #170f33; border-radius: 16px; background: #fffaf0; color: #170f33; text-align: center; box-shadow: 8px 8px 0 #170f33; }
 .chaos .oops button { pointer-events: auto; justify-self: center; padding: 8px 28px; border: 3px solid #170f33; border-radius: 99px; background: #ff5533; color: #fffaf0; font: bold 16px sans-serif; }
 html.drunk { overflow-x: hidden; }
-html.drunk body { animation: woozy 1.6s ease-in-out infinite alternate; }
+html.drunk { animation: woozy 1.6s ease-in-out infinite alternate; }
 @keyframes bubble { to { transform: translate(30px, -115vh); } }
 @keyframes woozy { from { background-color: #2438c9; } 50% { background-color: #7a24c9; } to { background-color: #1f8f5f; } }
 .mine:has(+ .ugly) { margin-bottom: 80px; } /* le dernier bloc reste atteignable au-dessus du bouton */

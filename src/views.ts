@@ -35,10 +35,12 @@ export function headcount(data: Data, partyId: string): number {
 
 const count = (n: number) => (n === 0 ? 'Personne pour le moment' : n === 1 ? '1 personne' : `${n} personnes`);
 
-const top = (me: Profile, title: string, back: boolean) => `<nav class="top">
+// sur la page d'une soirée, le bouton du son se place juste avant le profil
+const top = (me: Profile, title: string, back: boolean, sound = false) => `<nav class="top${sound ? ' party' : ''}">
   ${back ? `<a class="round" href="#/" aria-label="Accueil">${icon('back')}</a>` : ''}
   <h1>${esc(title)}</h1>
-  <a href="#/profil" aria-label="Changer de profil">${avatar(me, 66)}</a>
+  ${sound ? `<button class="round" data-action="music" aria-label="Musique" aria-pressed="${!musicMuted()}">${musicGlyph()}</button>` : ''}
+  <a href="#/profil" aria-label="Changer de profil">${avatar(me, sound ? 54 : 66)}</a>
 </nav>`;
 
 const heading = (party: Party) => party.title || label(party.day);
@@ -185,7 +187,7 @@ export function party(data: Data, me: Profile, current: Party, tab: Tab, editing
           ${g.people.length ? `<ul>${g.people.map((p) => person(p, g.status, g.glyph)).join('')}</ul>` : '<p><small>Personne pour le moment</small></p>'}`).join('')}
       </section>`,
   };
-  return `${top(me, heading(current), true)}
+  return `${top(me, heading(current), true, true)}
     ${current.cancelled ? '<p class="banner">Soirée annulée</p>' : ''}
     <nav class="tabs" role="tablist">${TABS.map(([key, text]) =>
       `<button role="tab" data-action="tab" data-tab="${key}" aria-selected="${key === tab}" class="${key === tab ? 'on' : ''}">${TAB_ART[key]}${text}${key === 'guests' ? `<b>${headcount(data, current.id)}</b>` : ''}</button>`).join('')}</nav>
@@ -210,8 +212,7 @@ export function places(data: Data, me: Profile): string {
 export function account(me: Profile): string {
   const stat = (key: string, text: string) => `<div class="card stat ${key}"><strong data-stat="${key}">…</strong><small>${text}</small></div>`;
   return `<nav class="top"><a class="round" href="#/" aria-label="Retour">${icon('back')}</a>
-      <div><button class="round" data-action="music" aria-label="Musique" aria-pressed="${!musicMuted()}">${musicGlyph()}</button>
-      <button class="round logout" data-action="logout" aria-label="Se déconnecter">${icon('out')}</button></div></nav>
+      <div><button class="round logout" data-action="logout" aria-label="Se déconnecter">${icon('out')}</button></div></nav>
     <div class="showcase">${avatar(me, 170)}<button class="round" data-action="edit-profile" aria-label="Personnaliser ma tête">${icon('edit', 18)}</button></div>
     <h1 class="myname">${esc(me.name)}</h1>
     <div class="stats">${stat('parties', 'soirées')}${stat('dishes', 'plats apportés')}</div>
