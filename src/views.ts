@@ -35,7 +35,7 @@ export function headcount(data: Data, partyId: string): number {
 
 const count = (n: number) => (n === 0 ? 'Personne pour le moment' : n === 1 ? '1 personne' : `${n} personnes`);
 
-// sur la page d'une soirée, le bouton du son se place juste avant le profil
+// sur l'accueil et la page d'une soirée, le bouton du son se place juste avant le profil
 const top = (me: Profile, title: string, back: boolean, sound = false) => `<nav class="top${sound ? ' party' : ''}">
   ${back ? `<a class="round" href="#/" aria-label="Accueil">${icon('back')}</a>` : ''}
   <h1>${esc(title)}</h1>
@@ -75,7 +75,7 @@ export function home(data: Data, me: Profile): string {
   const upcoming = data.parties.filter((p) => p.day >= today()).sort((a, b) => a.day.localeCompare(b.day) || (a.starts_at ?? '').localeCompare(b.starts_at ?? ''));
   const featured = upcoming.find((p) => !p.cancelled) ?? upcoming[0];
   const others = upcoming.filter((p) => p.id !== featured?.id);
-  return `${top(me, 'VendredApp', false)}
+  return `${top(me, 'VendredApp', false, true)}
     ${featured ? hero(data, featured) : `<button class="hero" data-action="create" data-day="${next}">
       <h2>${label(next)}</h2><span class="button primary">${icon('plus')}Créer la soirée</span></button>`}
     <button class="primary add" data-action="add">${icon('plus')}Ajouter une soirée</button>
