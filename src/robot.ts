@@ -17,6 +17,14 @@ const CROP = 'M10 30C12 17 21 11 32 11S52 17 54 30C48 22 40 20 32 20S16 22 10 30
 const star = (x: number, y: number) => p(`M${x} ${y - 6}l1.800 4 4.400.500-3.300 3 1 4.300-3.900-2.300-3.900 2.300 1-4.300-3.300-3 4.400-.500z`, '#ffcf24', 1.6);
 
 // repères : tête centrée en (32,38) de rayon 25, yeux en (24.5,34) et (39.5,34)
+/** Contour bouclé : un petit arrondi vers l'extérieur entre deux points. */
+const cloud = (points: [number, number][]) => points.map(([x, y], i) => {
+  if (!i) return `M${x} ${y}`;
+  const [px, py] = points[i - 1]!;
+  const r = Math.hypot(x - px, y - py) * 0.6;
+  return `A${r.toFixed(1)} ${r.toFixed(1)} 0 0 1 ${x} ${y}`;
+}).join('');
+
 export const ACCESSORIES: Record<string, { label: string; slot: Slot; art: string; back?: string }> = {
   melon: { label: 'Melon', slot: 'tete', art: p('M20 18Q19 1 32 1T44 18Z', HAIR) + p('M11 21Q32 10 53 19Q55 24 49 24Q32 17 15 25Q9 26 11 21Z', HAIR) },
   plaque: { label: 'Plaquée sur le côté', slot: 'cheveux', art: p('M8 36C5 19 17 10 32 10C49 10 60 21 57 37C54 29 51 26 46 24C37 25 28 23 22 17C19 22 15 25 12 27Q10 31 8 36Z', '%h') + `<path d="M22 17Q20 14 23 11M28 17Q40 21 51 22M27 13Q42 13 52 20" fill="none" stroke="#fff" stroke-width="1.3" opacity=".45"/>` },
@@ -70,7 +78,8 @@ export const ACCESSORIES: Record<string, { label: string; slot: Slot; art: strin
   couettes: { label: 'Couettes', slot: 'cheveux', back: c(8, 20, 9, '%h') + c(56, 20, 9, '%h'), art: p(CROP, '%h') + c(14, 21, 3, '#ff5533', 1.6) + c(50, 21, 3, '#ff5533', 1.6) },
   queue: { label: 'Queue de cheval', slot: 'cheveux', back: p('M44 15C62 6 66 24 62 36C60 46 62 52 66 57C54 60 48 50 52 36C53 28 48 24 42 22Z', '%h'), art: p(CROP, '%h') + c(49, 17, 3, '#ff5533', 1.6) },
   banane: { label: 'Banane', slot: 'cheveux', art: p('M11 30C4 10 20 -2 38 1C54 2 60 13 49 14C58 17 57 25 54 31C46 20 34 19 24 21Q16 23 11 30Z', '%h') + `<path d="M18 13Q30 3 46 7" fill="none" stroke="#fff" stroke-width="1.5" opacity=".45"/>` },
-  dreads: { label: 'Dreadlocks', slot: 'cheveux', back: ['M18 18Q4 26 5 50', 'M24 14Q10 16 11 40', 'M46 18Q60 26 59 50', 'M40 14Q54 16 53 40'].map((d) => rope(d, '%h', 4)).join(''), art: p(CROP, '%h') + ['M22 14Q18 18 17 25', 'M32 12V22', 'M42 14Q46 18 47 25'].map((d) => rope(d, '%h', 3)).join('') },
+  // clé « dreads » gardée : les profils qui les portaient passent à l'afro bouclée
+  dreads: { label: 'Afro bouclée', slot: 'cheveux', back: p(cloud([[9,45],[5,37],[4,28],[7,19],[13,11],[22,6],[32,4],[42,6],[51,11],[57,19],[60,28],[59,37],[55,45]]) + 'Q32 56 9 45Z', '%h'), art: p(cloud([[9,34],[11,27],[16,23],[24,21],[32,20],[40,21],[48,23],[53,27],[55,34]]) + 'C62 18 50 7 32 7S2 18 9 34Z', '%h') + p([[13,19],[21,13],[31,11],[42,13],[50,19],[27,17],[38,17],[9,29],[55,29]].map(([x, y]) => `M${x! - 2} ${y!}a2 2 0 1 1 2 2`).join(''), 'none', 1.2) },
   meches: { label: 'Trois poils', slot: 'cheveux', art: rope('M31 14Q29 2 20 4M32 14Q32 1 39 0M34 14Q40 6 47 10', '%h', 1.6) },
   echarpe: { label: 'Écharpe', slot: 'cou', art: p('M11 51Q32 66 53 51L56 58Q32 74 8 58Z', '#ff5533') + p('M39 62l8-3 4 9h-9z', '#ff5533') },
   perles: { label: 'Perles', slot: 'cou', art: [[12, 51], [16, 56], [21, 59.5], [26.5, 61.5], [32, 62], [37.5, 61.5], [43, 59.5], [48, 56], [52, 51]].map(([x, y]) => c(x!, y!, 3, WHITE, 1.6)).join('') },
@@ -131,12 +140,10 @@ const BROWS = p('M17 23L30 28M35 26L46 21', 'none', 3.6);
 
 export const MOODS: Record<string, { label: string; lids?: [number, number][]; brows?: string; eyes?: (color: string) => string; mouth: string; extra?: string }> = {
   content: { label: 'Content', mouth: 'M27 50q5 4.500 10 0' },
-  calme: { label: 'Tranquille', mouth: 'M28 51h8' },
   malin: { label: 'Malin', brows: BROWS, mouth: 'M27 50q6 4 11-2' },
   fache: { label: 'Fâché', lids: [[29, 33], [33, 29]], brows: p('M17 24L30 29M34 29L47 24', 'none', 3.6), mouth: 'M27 52q5-4 10 0' },
   triste: { label: 'Triste', lids: [[34, 29], [29, 34]], mouth: 'M28 53q4-5 8 0' },
   blase: { label: 'Blasé', lids: [[33, 33], [33, 33]], mouth: 'M27 51h10' },
-  dodo: { label: 'Dodo', eyes: () => closed(EYE_X[0]) + closed(EYE_X[1]), mouth: 'M30 51h4' },
   surpris: { label: 'Surpris', eyes: (color) => EYE_X.map((x) => eye(x, color, 2.6)).join(''), mouth: 'M32 47.500a3 3.800 0 1 0 .1 0Z' },
   langue: { label: 'Tire la langue', mouth: 'M25 48q7 5 14 0', extra: p('M28 50v6q4 8 9 0v-6q-4 2-9 0z', '#ff6fa5', 1.8) + p('M32.500 52v5', 'none', 1.2) },
   louche: { label: 'Louche', eyes: (color) => EYE_X.map((x, i) => white(x) + iris(x + (i ? -2.8 : 2.8), i ? 37 : 32, color, 3.8)).join(''), mouth: 'M27 51q3-4 5 0t5 0' },
