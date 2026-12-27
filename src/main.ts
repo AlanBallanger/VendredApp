@@ -10,7 +10,7 @@ import { chaos } from './chaos';
 import { confetti, intro } from './intro';
 import { music, musicMuted, toggleMusic } from './music';
 import { mariachis } from './mariachi';
-import { clink, crunch, pizzaBack, taps } from './sfx';
+import { clink, crunch, pizzaBack, shatter, taps } from './sfx';
 import { closeSheet, esc, fail, toast } from './ui';
 import * as views from './views';
 
@@ -167,13 +167,29 @@ app.addEventListener('click', (e) => {
     .finally(() => { button.disabled = false; });
 });
 
+// trinquer en rafale : de plus en plus fort, et la 5e fois les chopes se brisent
+let rounds = 0;
+let cooldown = 0;
 app.addEventListener('click', (e) => {
-  const beers = (e.target as Element).closest('.beers');
-  if (!beers || beers.classList.contains('clink')) return;
+  const beers = (e.target as Element).closest<SVGElement>('.beers');
+  if (!beers || beers.classList.contains('clink') || beers.classList.contains('smash')) return;
+  clearTimeout(cooldown);
+  rounds++;
+  if (rounds >= 5) {
+    rounds = 0;
+    beers.classList.add('smash');
+    shatter();
+    setTimeout(() => navigator.vibrate?.([60, 40, 120]), 220);
+    setTimeout(() => beers.classList.remove('smash'), 2400);
+    return;
+  }
+  beers.dataset.round = String(rounds);
   beers.classList.add('clink');
-  clink(); // calé sur le choc, 220 ms après le toucher
-  setTimeout(() => navigator.vibrate?.(20), 220);
+  clink(rounds); // calé sur le choc, 220 ms après le toucher
+  const buzz = 10 * rounds;
+  setTimeout(() => navigator.vibrate?.(buzz), 220);
   setTimeout(() => beers.classList.remove('clink'), 700);
+  cooldown = window.setTimeout(() => { rounds = 0; }, 2500); // sans nouveau toucher, retour au cooldowne
 });
 
 app.addEventListener('click', (e) => {

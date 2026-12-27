@@ -183,13 +183,27 @@ export function mariachiTune(overlap = false): void {
   }).catch(() => {});
 }
 
-/** Les deux chopes qui trinquent : un tintement de verre, puis la mousse. */
-export function clink(): void {
+/** Les deux chopes qui trinquent : un tintement de verre, puis la mousse. `round` (1 à 4) monte la violence. */
+export function clink(round: number): void {
   if (musicMuted()) return;
   context ??= new AudioContext();
   context.resume().then(() => {
-    [2150, 2870, 4310].forEach((f, i) => tone(0.22, f, f * 0.995, 0.45 - i * 0.1, 0.16 - i * 0.03));
-    tone(0.3, 2400, 2390, 0.3, 0.08, 'triangle');
-    noise(0.34, 0.35, 0.05, 5000, 2500);
+    const force = [0.5, 0.85, 1.3, 1.9][round - 1]!;
+    [2150, 2870, 4310].forEach((f, i) => tone(0.22, f, f * 0.995, 0.45 - i * 0.1, (0.16 - i * 0.03) * force));
+    tone(0.3, 2400, 2390, 0.3, 0.08 * force, 'triangle');
+    noise(0.34, 0.35, 0.05 * force, 5000, 2500);
+    if (round >= 3) tone(0.22, 190, 70, 0.18, 0.12 * force, 'triangle'); // le verre cogne
+  }).catch(() => {});
+}
+
+/** Les chopes se brisent : le choc, le verre qui éclate, les morceaux qui retombent. */
+export function shatter(): void {
+  if (musicMuted()) return;
+  context ??= new AudioContext();
+  context.resume().then(() => {
+    tone(0.22, 220, 60, 0.22, 0.4, 'triangle');
+    noise(0.22, 0.45, 0.4, 7000, 2500);
+    [2390, 3170, 3960, 4750, 5600, 6320].forEach((f, i) => tone(0.22 + i * 0.012, f, f * 0.97, 0.3, 0.14));
+    [0.5, 0.6, 0.68, 0.79, 0.86, 0.98, 1.1].forEach((at, i) => tone(at, 3200 + ((i * 977) % 2200), 3000, 0.09, 0.11 - i * 0.012));
   }).catch(() => {});
 }

@@ -128,7 +128,14 @@ const mug = (x: number, rotate: number) => `<g transform="translate(${x} 40) rot
 // mousse qui gicle au choc : [dx, dy, rayon]
 const FOAM = ([[-52, -30, 7], [-34, -52, 9], [-14, -66, 6], [4, -48, 11], [18, -70, 7], [34, -46, 8], [52, -28, 6], [-22, -26, 8], [24, -22, 9], [-44, -6, 5], [46, -4, 5]] as const)
   .map(([x, y, r]) => `<circle cx="96" cy="48" r="${r}" style="--dx:${x}px;--dy:${y}px"/>`).join('');
-const BEERS = `<svg class="beers" viewBox="0 0 200 160" width="170" height="136"><g class="mug-l">${mug(0, -10)}</g><g class="mug-r">${mug(70, 8)}</g><g class="foam" fill="#fff" stroke="#170f33" stroke-width="3">${FOAM}</g></svg>`;
+// éclats au 5e choc : [dx, dy, rotation, forme, couleur]
+const SHARDS = ([
+  [-70, -62, -220, 'M-13 -9 L12 -4 L-4 14 z', '#ffcf24'], [-92, -18, 160, 'M-10 -14 L11 -6 L3 13 L-9 6 z', '#fffaf0'], [-48, -96, 300, 'M-8 -12 L10 4 L-10 9 z', '#ffcf24'],
+  [-14, -112, -180, 'M-12 -6 L12 -10 L4 11 z', '#fffaf0'], [22, -100, 240, 'M-9 -13 L13 -2 L-6 12 z', '#ffcf24'], [62, -78, -300, 'M-14 -4 L8 -11 L10 10 z', '#fffaf0'],
+  [58, -20, 200, 'M-9 -10 L11 -7 L1 13 z', '#ffcf24'], [-58, 14, -140, 'M-11 -5 L9 -9 L5 10 z', '#ffcf24'], [34, -48, 420, 'M-6 -16 h7 a12 12 0 0 1 0 28 h-7 v-7 h6 a5 5 0 0 0 0 -14 h-6 z', '#fffaf0'],
+  [-34, -40, -380, 'M-12 -8 L10 -11 L12 8 L-7 12 z', '#ffcf24'], [6, -68, 340, 'M-7 -11 L9 -3 L-5 10 z', '#fffaf0'], [-104, -58, -260, 'M-8 -7 L10 -2 L-3 10 z', '#ffcf24'],
+] as const).map(([x, y, r, d, fill]) => `<path d="${d}" fill="${fill}" style="--dx:${x}px;--dy:${y}px;--r:${r}deg"/>`).join('');
+const BEERS = `<svg class="beers" viewBox="0 0 200 160" width="170" height="136"><g class="mug-l">${mug(0, -10)}</g><g class="mug-r">${mug(70, 8)}</g><g class="foam" fill="#fff" stroke="#170f33" stroke-width="3">${FOAM}</g><g class="shards" transform="translate(96 74)" stroke="#170f33" stroke-width="4" stroke-linejoin="round">${SHARDS}</g></svg>`;
 
 export function party(data: Data, me: Profile, current: Party, tab: Tab, editing: boolean): string {
   const place = data.places.find((p) => p.id === current.place_id);
@@ -161,10 +168,11 @@ export function party(data: Data, me: Profile, current: Party, tab: Tab, editing
           <button data-action="share">${icon('share', 15)}Partager</button>
         </div>
       </section>`,
-    menu: `<div class="menugrid">${CATEGORIES.map(([key, text, glyph]) => `<section class="card menu ${key}">
+    // deux colonnes indépendantes : chaque carte suit celle du dessus, sans trou
+    menu: `<div class="menugrid">${[['apero', 'plats'], ['boissons', 'desserts'], ['autre']].map((keys) => `<div class="col">${CATEGORIES.filter(([key]) => keys.includes(key)).map(([key, text, glyph]) => `<section class="card menu ${key}">
         <header><h4>${icon(glyph)}${text}</h4><button class="round" data-action="add-item" data-category="${key}" aria-label="Ajouter dans ${text}">${icon('plus', 18)}</button></header>
         <ul>${items.filter((i) => i.category === key).map((i) => itemRow(data, i)).join('')}</ul>
-      </section>`).join('')}</div>`,
+      </section>`).join('')}</div>`).join('')}</div>`,
     guests: `<section class="card reply">
         <div class="reply-line"><strong>Ma réponse</strong>${reply && !editing
           ? `<button class="pill ${reply[0]}" data-action="reanswer" aria-label="Changer ma réponse">${icon(reply[2], 18)}${reply[1]}<i></i></button>`

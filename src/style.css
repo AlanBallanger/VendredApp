@@ -104,7 +104,8 @@ button.danger, dialog button.danger, dialog .ghost.danger { background: #c62a10;
 .chip { display: inline-flex; align-items: center; gap: 6px; background: var(--paper); border: 2px solid var(--ink); border-radius: 99px; padding: 3px 14px 3px 3px; font-weight: 700; }
 
 .menugrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
-.menugrid .menu.autre { grid-column: 1 / -1; }
+.menugrid .col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.menugrid .col:last-child { grid-column: 1 / -1; }
 .menugrid .menu { min-width: 0; }
 .menugrid .menu header .round { width: 38px; height: 38px; min-height: 38px; }
 .menugrid .menu header { padding: 5px 5px 5px 10px; gap: 4px; }
@@ -254,8 +255,8 @@ textarea { min-height: 80px; resize: vertical; }
 .beers.clink .mug-r { animation: clink-r .7s ease-in-out; }
 .menu li.fresh { animation: land .8s cubic-bezier(.2, 1.6, .4, 1) both; }
 @keyframes beat { 50% { scale: 1.1; } }
-@keyframes clink-l { 35% { transform: translateX(14px) rotate(14deg); } 60% { transform: translateX(-4px) rotate(-5deg); } }
-@keyframes clink-r { 35% { transform: translateX(-14px) rotate(-14deg); } 60% { transform: translateX(4px) rotate(5deg); } }
+@keyframes clink-l { 35% { transform: translateX(calc(14px * var(--force))) rotate(calc(14deg * var(--force))); } 60% { transform: translateX(calc(-4px * var(--force))) rotate(calc(-5deg * var(--force))); } }
+@keyframes clink-r { 35% { transform: translateX(calc(-14px * var(--force))) rotate(calc(-14deg * var(--force))); } 60% { transform: translateX(calc(4px * var(--force))) rotate(calc(5deg * var(--force))); } }
 @keyframes land { from { opacity: 0; scale: .4; translate: 0 -30px; } }
 @media (prefers-reduced-motion: reduce) { .countdown.tonight, .beers.clink g, .menu li.fresh { animation: none !important; } }
 
@@ -440,13 +441,42 @@ nav.top > div { display: flex; gap: 12px; margin-left: auto; }
 /* giclée de mousse au moment du choc */
 .decor .beers .foam { pointer-events: none; }
 .beers .foam circle { opacity: 0; transform-box: fill-box; transform-origin: center; }
+.beers { --force: .6; }
+.beers[data-round="2"] { --force: .9; }
+.beers[data-round="3"] { --force: 1.25; }
+.beers[data-round="4"] { --force: 1.7; }
 .beers.clink .foam circle { animation: foam .48s .21s ease-out; }
+.beers[data-round="1"] .foam circle:nth-child(2n), .beers[data-round="2"] .foam circle:nth-child(3n) { display: none; }
 @keyframes foam {
   0% { opacity: 1; transform: translate(0, 0) scale(.3); }
-  55% { opacity: 1; transform: translate(var(--dx), var(--dy)) scale(1); }
-  100% { opacity: 0; transform: translate(calc(var(--dx) * 1.25), calc(var(--dy) + 22px)) scale(.4); }
+  55% { opacity: 1; transform: translate(calc(var(--dx) * var(--force)), calc(var(--dy) * var(--force))) scale(1); }
+  100% { opacity: 0; transform: translate(calc(var(--dx) * var(--force) * 1.25), calc(var(--dy) * var(--force) + 22px)) scale(.4); }
 }
-@media (prefers-reduced-motion: reduce) { .beers.clink .foam circle { animation: none; } }
+
+/* 5e fois : le choc brise les chopes, les éclats volent, puis deux pleines réapparaissent */
+.decor .beers .shards { pointer-events: none; }
+.decor .beers .shards path { opacity: 0; }
+.decor .beers g.mug-l, .decor .beers g.mug-r { transform-box: fill-box; }
+.beers.smash .mug-l { animation: smash-l 2.4s linear; }
+.beers.smash .mug-r { animation: smash-r 2.4s linear; }
+.beers.smash .shards path { animation: shard 1.3s .24s cubic-bezier(.15, .7, .4, 1); }
+.beers.smash .foam circle { --force: 2; animation: foam .7s .24s ease-out; }
+@keyframes smash-l {
+  10% { transform: translateX(22px) rotate(22deg); opacity: 1; }
+  10.1%, 74% { opacity: 0; transform: scale(.2); }
+  84% { opacity: 1; transform: scale(1.12); }
+}
+@keyframes smash-r {
+  10% { transform: translateX(-22px) rotate(-22deg); opacity: 1; }
+  10.1%, 74% { opacity: 0; transform: scale(.2); }
+  84% { opacity: 1; transform: scale(1.12); }
+}
+@keyframes shard {
+  0% { opacity: 1; transform: translate(0, 0) rotate(0); }
+  45% { opacity: 1; transform: translate(var(--dx), var(--dy)) rotate(calc(var(--r) * .6)); }
+  100% { opacity: 0; transform: translate(calc(var(--dx) * 1.35), calc(var(--dy) + 130px)) rotate(var(--r)); }
+}
+@media (prefers-reduced-motion: reduce) { .beers.clink .foam circle, .beers.smash * { animation: none !important; } }
 
 .fav-row button.edit { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; justify-content: flex-start; min-height: 36px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; text-align: left; }
 .fav-row button.edit svg { flex: none; opacity: .6; }
