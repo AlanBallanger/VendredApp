@@ -135,7 +135,7 @@ const SHARDS = ([
   [58, -20, 200, 'M-9 -10 L11 -7 L1 13 z', '#ffcf24'], [-58, 14, -140, 'M-11 -5 L9 -9 L5 10 z', '#ffcf24'], [34, -48, 420, 'M-6 -16 h7 a12 12 0 0 1 0 28 h-7 v-7 h6 a5 5 0 0 0 0 -14 h-6 z', '#fffaf0'],
   [-34, -40, -380, 'M-12 -8 L10 -11 L12 8 L-7 12 z', '#ffcf24'], [6, -68, 340, 'M-7 -11 L9 -3 L-5 10 z', '#fffaf0'], [-104, -58, -260, 'M-8 -7 L10 -2 L-3 10 z', '#ffcf24'],
 ] as const).map(([x, y, r, d, fill]) => `<path d="${d}" fill="${fill}" style="--dx:${x}px;--dy:${y}px;--r:${r}deg"/>`).join('');
-const BEERS = `<svg class="beers" viewBox="0 0 200 160" width="170" height="136"><g class="mug-l">${mug(0, -10)}</g><g class="mug-r">${mug(70, 8)}</g><g class="foam" fill="#fff" stroke="#170f33" stroke-width="3">${FOAM}</g><g class="shards" transform="translate(96 74)" stroke="#170f33" stroke-width="4" stroke-linejoin="round">${SHARDS}</g></svg>`;
+const BEERS = `<svg class="beers" viewBox="0 0 200 160" width="170" height="136"><rect class="hit" x="12" y="14" width="188" height="146" fill="transparent"/><g class="mug-l">${mug(0, -10)}</g><g class="mug-r">${mug(70, 8)}</g><g class="foam" fill="#fff" stroke="#170f33" stroke-width="3">${FOAM}</g><g class="shards" transform="translate(96 74)" stroke="#170f33" stroke-width="4" stroke-linejoin="round">${SHARDS}</g></svg>`;
 
 export function party(data: Data, me: Profile, current: Party, tab: Tab, editing: boolean): string {
   const place = data.places.find((p) => p.id === current.place_id);

@@ -440,6 +440,7 @@ nav.top > div { display: flex; gap: 12px; margin-left: auto; }
 
 /* giclée de mousse au moment du choc */
 .decor .beers .foam { pointer-events: none; }
+.decor .beers .hit { pointer-events: all; cursor: pointer; } /* zone tactile large, qui déborde au-dessus de la mousse */
 .beers .foam circle { opacity: 0; transform-box: fill-box; transform-origin: center; }
 .beers { --force: .6; }
 .beers[data-round="2"] { --force: .9; }

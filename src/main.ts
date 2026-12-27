@@ -170,10 +170,15 @@ app.addEventListener('click', (e) => {
 // trinquer en rafale : de plus en plus fort, et la 5e fois les chopes se brisent
 let rounds = 0;
 let cooldown = 0;
+let settle = 0;
 app.addEventListener('click', (e) => {
   const beers = (e.target as Element).closest<SVGElement>('.beers');
-  if (!beers || beers.classList.contains('clink') || beers.classList.contains('smash')) return;
+  if (!beers || beers.classList.contains('smash')) return;
   clearTimeout(cooldown);
+  clearTimeout(settle);
+  // un nouveau toucher relance le choc sans attendre la fin du précédent
+  beers.classList.remove('clink');
+  beers.getBoundingClientRect(); // force le navigateur à repartir de zéro
   rounds++;
   if (rounds >= 5) {
     rounds = 0;
@@ -188,7 +193,7 @@ app.addEventListener('click', (e) => {
   clink(rounds); // calé sur le choc, 220 ms après le toucher
   const buzz = 10 * rounds;
   setTimeout(() => navigator.vibrate?.(buzz), 220);
-  setTimeout(() => beers.classList.remove('clink'), 700);
+  settle = window.setTimeout(() => beers.classList.remove('clink'), 700);
   cooldown = window.setTimeout(() => { rounds = 0; }, 2500); // sans nouveau toucher, retour au cooldowne
 });
 
