@@ -81,7 +81,7 @@ export const ACCESSORIES: Record<string, { label: string; slot: Slot; art: strin
   etoilesoreilles: { label: 'Boucles étoiles', slot: 'oreilles', art: p('M8 39v6M56 39v6', 'none', 1.4) + star(8, 49) + star(56, 49) },
   ailes: { label: 'Petites ailes', slot: 'oreilles', art: '', back: p('M14 36C2 18 -2 30 3 35C-2 37 0 45 6 45C3 51 10 55 18 48ZM50 36C62 18 66 30 61 35C66 37 64 45 58 45C61 51 54 55 46 48Z', WHITE) },
   micro: { label: 'Micro-casque', slot: 'oreilles', art: rope('M9 36Q8 10 32 10T55 36', '#6b6590', 2.4) + p('M4 33h8v13H4z', '#5fd4f0') + rope('M9 45Q11 56 23 54', '#6b6590', 1.8) + c(24, 54, 3.5, INK) },
-  crayon: { label: 'Écouteurs', slot: 'oreilles', art: [1, -1].map((side) => `<g transform="translate(${side === 1 ? 0 : 64} 0) scale(${side} 1)">` + p('M10 41L7 53q-.500 3 2 3.500t3-2.500L15 42z', WHITE, 1.8) + c(11.5, 38, 5.5, WHITE, 1.8) + c(12.5, 37.5, 1.8, INK, 0) + '</g>').join('') },
+  crayon: { label: 'Petit nœud', slot: 'oreilles', art: '<g transform="rotate(28 49 19)">' + p('M49 19L38 11q-4 8 0 16zM49 19l11-8q4 8 0 16z', '#ff3d6e') + p('M41 16l4 2M57 16l-4 2', 'none', 1.4) + c(49, 19, 4, '#ff3d6e') + '</g>' },
   hawai: { label: 'Collier de fleurs', slot: 'cou', art: [[11, 50, '#ff3d6e'], [16, 56, '#ffcf24'], [23.5, 60, '#5fd4f0'], [32, 61.5, '#ff8ecb'], [40.5, 60, '#ffcf24'], [48, 56, '#3fd69b'], [53, 50, '#ff3d6e']].map(([x, y, f]) => c(x as number, y as number, 4.8, f as string, 1.8) + c(x as number, y as number, 1.3, WHITE, 0)).join('') },
   chaine: { label: 'Chaîne en or', slot: 'cou', art: rope('M11 50Q32 70 53 50', '#ffcf24', 3.4) + p('M25 58h14v11H25z', '#ffcf24', 2) + p('M34.500 61q-5-1.500-5 1t2.500 1.500t2.500 1.500t-5 1M32 59.500v8', 'none', 1.4) },
   fleur: { label: 'Fleur à l’oreille', slot: 'oreilles', art: [[54, 19], [60, 23], [58, 30], [50, 30], [48, 23]].map(([x, y]) => c(x!, y!, 4.5, WHITE, 1.8)).join('') + c(54, 25, 4, '#ffcf24', 1.8) },
@@ -142,6 +142,14 @@ export const MOODS: Record<string, { label: string; lids?: [number, number][]; b
   louche: { label: 'Louche', eyes: (color) => EYE_X.map((x, i) => white(x) + iris(x + (i ? -2.8 : 2.8), i ? 37 : 32, color, 3.8)).join(''), mouth: 'M27 51q3-4 5 0t5 0' },
   hypno: { label: 'Hypnotisé', eyes: (color) => EYE_X.map((x) => white(x) + `<g stroke="${tint(color)}">` + p(`M${x} 34a1.200 1.200 0 0 1 2.400 0a2.400 2.400 0 0 1-4.800 0a3.600 3.600 0 0 1 7.200 0a4.800 4.800 0 0 1-9.600 0`, 'none', 1.6) + '</g>').join(''), mouth: 'M26 49h12q-1 8-6 8t-6-8z' },
   amour: { label: 'Amoureux', eyes: (color) => EYE_X.map((x) => p(`M${x + (x < 32 ? -1 : 1)} 40c-11-7-6.5-15 0-9c6.5-6 11 2 0 9Z`, color === WHITE ? '#ff3d6e' : color, 1.8)).join(''), mouth: 'M26 48q6 10 12 0z' },
+  clin: { label: 'Clin d’œil', eyes: (color) => eye(EYE_X[0], color) + p(`M${EYE_X[1] - 5.5} 35q5.5-6 11 0`, 'none', 2.6), mouth: 'M26 49q6 6 12-1' },
+  rire: { label: 'Mort de rire', eyes: () => EYE_X.map((x) => p(`M${x - 5.5} 36q5.5-8 11 0`, 'none', 2.8)).join(''), mouth: 'M23 47h18q-1 11-9 11t-9-11z', extra: p('M27 55q5-4 10 0q-5 4-10 0z', '#ff6fa5', 1.2) },
+  pleure: { label: 'En larmes', lids: [[34, 29], [29, 34]], mouth: 'M27 54q5-7 10 0', extra: [19, 45].map((x) => p(`M${x} 40q-7 9 0 11q7-2 0-11z`, '#5fd4f0', 1.6)).join('') },
+  ko: { label: 'K.O.', eyes: () => EYE_X.map((x) => p(`M${x - 4.5} 30l9 9M${x + 4.5} 30l-9 9`, 'none', 2.8)).join(''), mouth: 'M26 52q3-3 6 0t6 0' },
+  etoile: { label: 'Des étoiles plein les yeux', eyes: () => EYE_X.map((x) => star(x + (x < 32 ? -0.5 : 0.5), 34)).join(''), mouth: 'M24 48q8 12 16 0z' },
+  bisou: { label: 'Bisou', eyes: () => closed(EYE_X[0]) + closed(EYE_X[1]), mouth: 'M30 47q6 1 1 3.500q5 2.500-1 3.500', extra: p('M45 52c-7-4.500-4-10 0-6c4-4 7 1.500 0 6z', '#ff3d6e', 1.4) },
+  timide: { label: 'Timide', lids: [[31, 31], [31, 31]], mouth: 'M29 51q3 2.500 6 0', extra: [17, 47].map((x) => `<ellipse cx="${x}" cy="45" rx="5" ry="3" fill="#ff3d6e" opacity=".6" stroke="none"/>`).join('') },
+  dents: { label: 'Grand sourire', mouth: 'M22 47h20q-2 10-10 10t-10-10z', extra: p('M22 47h20l-1 4H23z', WHITE, 1.6) + p('M28 47v4M32 47v4M36 47v4', 'none', 1) },
 };
 
 export function parseRobot(icon: string): Robot | undefined {
