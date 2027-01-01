@@ -37,7 +37,27 @@ function place(box: Element, color: string): void {
   dot.style.background = color;
 }
 
+// ce que fait chaque fenêtre ouverte hors du créateur de tête (les débats)
+const others = new WeakMap<Element, (color: string) => void>();
+
+const presetButtons = (colors: string[]) => colors.map((c) => `<button type="button" data-preset="${c}" style="background:${c}" aria-label="Couleur ${c}"></button>`).join('');
+
+/** La même fenêtre que sur le profil, pour colorer autre chose ; elle disparaît une fois fermée. */
+export function chooseColor(parent: Element, title: string, value: string, preview: string, change: (color: string) => void): void {
+  parent.insertAdjacentHTML('beforeend', colorBox());
+  const box = parent.lastElementChild as HTMLDialogElement;
+  box.querySelector('h2')!.textContent = title;
+  box.querySelector('.mini')!.innerHTML = preview;
+  box.querySelector('.presets')!.innerHTML = presetButtons(HEADS);
+  box.addEventListener('close', () => box.remove());
+  others.set(box, change);
+  box.showModal();
+  apply(box, value);
+}
+
 function apply(box: HTMLElement, color: string): void {
+  const other = others.get(box);
+  if (other) { place(box, color); other(color); return; }
   const maker = box.closest('.maker')!, name = box.dataset.for!;
   maker.querySelector<HTMLInputElement>(`input[name="${name}"]`)!.value = color;
   maker.querySelector<HTMLElement>(`[data-color="${name}"] i`)!.style.background = color;
@@ -53,7 +73,7 @@ document.addEventListener('click', (e) => {
     const box = maker.querySelector<HTMLDialogElement>('.wheelbox')!;
     box.dataset.for = name;
     box.querySelector('h2')!.textContent = TITLES[name]!;
-    box.querySelector('.presets')!.innerHTML = PRESETS[name]!.map((c) => `<button type="button" data-preset="${c}" style="background:${c}" aria-label="Couleur ${c}"></button>`).join('');
+    box.querySelector('.presets')!.innerHTML = presetButtons(PRESETS[name]!);
     box.showModal();
     apply(box, maker.querySelector<HTMLInputElement>(`input[name="${name}"]`)!.value);
     return;

@@ -2,6 +2,7 @@ import * as db from './db';
 import type { Data, Debate, Debates } from './db';
 import { icon } from './icons';
 import { avatar, esc, fail, sheet } from './ui';
+import { chooseColor } from './wheel';
 
 const MINT = '#3fd69b';
 const SKY = '#5fd4f0';
@@ -77,7 +78,8 @@ export function debatePage(all: Debates, data: Data, me: string, id: string): st
 function answerField(n: 0 | 1, value: string, color: string): string {
   return `<div class="answer" style="--c:${color};--t:${on(color)}">
     <input name="${n ? 'side_b' : 'side_a'}" aria-label="Réponse ${n + 1}" placeholder="Réponse ${n + 1}" maxlength="24" required autocomplete="off" value="${esc(value)}">
-    <label class="picker-dot">${icon('palette', 22)}<input type="color" name="${n ? 'color_b' : 'color_a'}" value="${color}" aria-label="Couleur de la réponse ${n + 1}"></label>
+    <button type="button" class="picker-dot" data-tint aria-label="Couleur de la réponse ${n + 1}">${icon('palette', 22)}</button>
+    <input type="hidden" name="${n ? 'color_b' : 'color_a'}" value="${color}">
   </div>`;
 }
 
@@ -99,13 +101,18 @@ export function debateForm(me: string, done: () => Promise<void>, current?: Deba
     danger: current && { label: 'Supprimer', confirm: 'Supprimer ce débat et ses votes ?', run: async () => { await db.remove('debates', current.id); await done(); } },
   });
   dialog.classList.add('debateform');
-  dialog.addEventListener('input', (e) => {
-    const picked = e.target as HTMLInputElement;
-    if (picked.type !== 'color') return;
-    const row = picked.closest<HTMLElement>('.answer')!;
-    row.style.setProperty('--c', picked.value);
-    row.style.setProperty('--t', on(picked.value));
-  });
+  dialog.querySelectorAll<HTMLButtonElement>('[data-tint]').forEach((dot, n) => dot.addEventListener('click', () => {
+    const row = dot.closest<HTMLElement>('.answer')!;
+    const field = row.querySelector<HTMLInputElement>('input[type=hidden]')!;
+    const name = row.querySelector('input')!.value.trim() || `Réponse ${n + 1}`;
+    chooseColor(dialog, `Couleur de la réponse ${n + 1}`, field.value, `<span class="sample">${esc(name)}</span>`, (color) => {
+      field.value = color;
+      for (const el of [row, dialog.querySelector<HTMLElement>('.wheelbox .sample')!]) {
+        el.style.setProperty('--c', color);
+        el.style.setProperty('--t', on(color));
+      }
+    });
+  }));
   dialog.querySelector('[data-end]')?.addEventListener('click', () => {
     db.update('debates', current!.id, { closed: !current!.closed }).then(() => { dialog.remove(); return done(); }).catch(fail);
   });
