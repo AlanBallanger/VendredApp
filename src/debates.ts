@@ -1,17 +1,12 @@
 import * as db from './db';
 import type { Data, Debate, Debates } from './db';
 import { icon } from './icons';
-import { avatar, esc, fail, sheet } from './ui';
+import { avatar, esc, fail, on, sheet } from './ui';
 import { chooseColor } from './wheel';
 
 const MINT = '#3fd69b';
 const SKY = '#5fd4f0';
 const hex = (value: string | undefined, other: string) => (/^#[0-9a-f]{6}$/i.test(value ?? '') ? value! : other);
-/** Écriture foncée sur une couleur claire, claire sur une couleur foncée : ça reste lisible quoi qu'on choisisse. */
-const on = (color: string) => {
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16)) as [number, number, number];
-  return 0.299 * r + 0.587 * g + 0.114 * b > 130 ? '#170f33' : '#fffaf0';
-};
 const tints = (d: Debate) => {
   const a = hex(d.color_a, MINT);
   const b = hex(d.color_b, SKY);
@@ -29,7 +24,7 @@ function card(all: Debates, data: Data, me: string, debate: Debate): string {
     const name = esc(n ? debate.side_b : debate.side_a);
     const inside = `<strong>${name}</strong><b>${counts[n]}</b>
       <span class="voters">${votes.filter((v) => v.side === n).map((v) => { const p = who(v.profile_id); return p ? avatar(p, 30) : ''; }).join('')}</span>`;
-    const look = `side s${n}${mine?.side === n ? ' on' : ''}${debate.closed && counts[n]! > counts[1 - n]! ? ' won' : ''}`;
+    const look = `camp s${n}${mine?.side === n ? ' on' : ''}${debate.closed && counts[n]! > counts[1 - n]! ? ' won' : ''}`;
     return debate.closed ? `<div class="${look}">${inside}</div>`
       : `<button class="${look}" data-action="vote" data-id="${debate.id}" data-side="${n}" aria-pressed="${mine?.side === n}">${inside}</button>`;
   };
@@ -45,13 +40,12 @@ function card(all: Debates, data: Data, me: string, debate: Debate): string {
   </section>`;
 }
 
-/** Une petite carte par débat : l'affiche du duel (la frontière suit le score), puis la question. */
+/** Une petite carte par débat : l'affiche du duel (les deux camps face à face), puis la question. */
 function tile(all: Debates, data: Data, me: string, debate: Debate): string {
   const votes = all.votes.filter((v) => v.debate_id === debate.id);
   const [a, b] = [0, 1].map((side) => votes.filter((v) => v.side === side).length) as [number, number];
-  const cut = a + b ? Math.round(30 + (40 * a) / (a + b)) : 50;
   const faces = votes.flatMap((v) => data.profiles.find((p) => p.id === v.profile_id) ?? []);
-  return `<a class="card tile${debate.closed ? ' closed' : ''}" href="#/debats/${debate.id}" style="${tints(debate)};--cut:${cut}%">
+  return `<a class="card tile${debate.closed ? ' closed' : ''}" href="#/debats/${debate.id}" style="${tints(debate)}">
     <span class="duel"><span><b>${a}</b><small>${esc(debate.side_a)}</small></span><i>VS</i><span><b>${b}</b><small>${esc(debate.side_b)}</small></span></span>
     <strong>${esc(debate.question)}</strong>
     <span class="crowd">${faces.slice(0, 5).map((p) => avatar(p, 26)).join('')}${faces.length > 5 ? `<small>+${faces.length - 5}</small>` : ''}

@@ -527,12 +527,12 @@ html.drunk { animation: woozy 1.6s ease-in-out infinite alternate; }
 /* débats */
 .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 10px; }
 .card.tile { display: flex; flex-direction: column; min-width: 0; padding: 0; overflow: hidden; text-decoration: none; }
-.tile .duel { position: relative; display: flex; justify-content: space-between; align-items: center; height: 92px; padding: 0 10px; border-bottom: var(--line);
-  background: linear-gradient(105deg, var(--ca) calc(var(--cut) - 2px), var(--ink) calc(var(--cut) - 2px) calc(var(--cut) + 2px), var(--cb) calc(var(--cut) + 2px)); }
+.tile .duel { position: relative; display: flex; justify-content: space-between; align-items: center; height: 112px; padding: 0 10px 30px; border-bottom: var(--line);
+  background: linear-gradient(105deg, var(--ca) calc(50% - 2px), var(--ink) calc(50% - 2px) calc(50% + 2px), var(--cb) calc(50% + 2px)); }
 .duel > span { display: flex; flex-direction: column; align-items: center; max-width: 42%; min-width: 0; }
 .duel b { font: 400 2rem/1.1 Bungee, sans-serif; }
 .duel small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 800; font-size: .75rem; }
-.duel > i { position: absolute; left: var(--cut); top: 50%; translate: -50% -50%; display: grid; place-items: center; width: 30px; height: 30px; border: var(--line); border-radius: 50%; background: var(--paper); font: 400 .65rem Bungee, sans-serif; }
+.duel > i { position: absolute; left: 50%; bottom: 5px; translate: calc(-50% - 9px) 0; display: grid; place-items: center; width: 30px; height: 30px; border: var(--line); border-radius: 50%; background: var(--paper); font: 400 .65rem Bungee, sans-serif; }
 .tile > strong { margin: 8px 10px auto; font-size: .95rem; line-height: 1.25; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .tile .crowd { display: flex; align-items: center; gap: 2px; min-height: 40px; padding: 0 8px 6px; }
 .crowd .voted { flex: none; margin-left: auto; display: grid; place-items: center; width: 22px; height: 22px; border: 2px solid var(--ink); border-radius: 50%; background: var(--sun); }
@@ -540,23 +540,23 @@ html.drunk { animation: woozy 1.6s ease-in-out infinite alternate; }
 /* la carte remplit ce qui reste sous le titre, sans jamais dépasser l’écran */
 main:has(> .debate) { min-height: 100dvh; box-sizing: border-box; }
 .debate { display: flex; flex: 1; flex-direction: column; gap: 14px; }
-.debate .side { aspect-ratio: 1; min-height: 0; justify-content: center; }
+.debate .camp { aspect-ratio: 1; min-height: 0; justify-content: center; }
 .debate .argue { margin-top: auto; }
 .debate header { align-items: flex-start; }
 .debate h2 { font: 400 1.15rem/1.25 Bungee, sans-serif; overflow-wrap: anywhere; }
 .debate header .round { width: 36px; height: 36px; min-height: 36px; box-shadow: 2px 2px 0 var(--ink); }
 .sides { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.side { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px; min-width: 0; min-height: 110px; padding: 10px 6px; border: var(--line); border-radius: 12px; overflow-wrap: anywhere; text-align: center; }
+.camp { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px; min-width: 0; min-height: 110px; padding: 10px 6px; border: var(--line); border-radius: 12px; overflow-wrap: anywhere; text-align: center; }
 /* chaque débat a ses deux couleurs */
 .duel > span:first-child { color: var(--ta); }
 .duel > span:last-child { color: var(--tb); }
-.side.s0, .said .s0 p { background: var(--ca); color: var(--ta); }
-.side.s1, .said .s1 p { background: var(--cb); color: var(--tb); }
-.side b { font: 400 1.9rem/1 Bungee, sans-serif; }
-button.side { box-shadow: var(--drop); }
-button.side.on { translate: 2px 2px; box-shadow: inset 0 0 0 4px var(--paper), 2px 2px 0 var(--ink); }
+.camp.s0, .said .s0 p { background: var(--ca); color: var(--ta); }
+.camp.s1, .said .s1 p { background: var(--cb); color: var(--tb); }
+.camp b { font: 400 1.9rem/1 Bungee, sans-serif; }
+button.camp { box-shadow: var(--drop); }
+button.camp.on { translate: 2px 2px; box-shadow: inset 0 0 0 4px var(--paper), 2px 2px 0 var(--ink); }
 .voters { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; }
-.debate.closed .side:not(.won) { opacity: .55; }
+.debate.closed .camp:not(.won) { opacity: .55; }
 .said { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .said li { display: flex; align-items: flex-end; gap: 8px; }
 .said li.s1 { flex-direction: row-reverse; }

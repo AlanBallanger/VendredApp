@@ -5,7 +5,7 @@ import { icon, type IconName } from './icons';
 import { colorBox, colorButton, HEADS, onColor } from './wheel';
 import { ACCESSORIES, encodeRobot, EYES, HAIR, MOODS, nickname, parseRobot, robot } from './robot';
 import { pushOn, type Kind } from './push';
-import { avatar, esc } from './ui';
+import { avatar, esc, on } from './ui';
 import { CAT_ART, FACT_ART, TAB_ART } from './tabart';
 
 export const CATEGORIES: [Category, string, IconName][] = [
@@ -107,7 +107,7 @@ function itemRow(data: Data, item: Item): string {
     <span class="what"><strong>${esc(item.name)}</strong>${item.note ? `<small class="note">${esc(item.note)}</small>` : ''}</span>
     <span class="side">
       ${quantity(item) ? `<span class="tag">${quantity(item)}</span>` : ''}
-      ${who ? `<span class="owner" style="--c:${esc(who.color)}" title="${esc(who.name)}">${esc(nickname(who.icon) || [...who.name].slice(0, 4).join(''))}</span>`
+      ${who ? `<span class="owner" style="--c:${esc(who.color)};color:${on(who.color)}" title="${esc(who.name)}">${esc(nickname(who.icon) || [...who.name].slice(0, 4).join(''))}</span>`
         : `<button class="take" data-action="take" data-id="${item.id}">${icon('hand', 16)}Je m'en occupe</button>`}
     </span>
   </li>`;

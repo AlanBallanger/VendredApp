@@ -4,6 +4,12 @@ import { parseRobot, robot } from './robot';
 
 export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 
+/** Écriture foncée sur une couleur claire, claire sur une couleur foncée : ça reste lisible quoi qu'on choisisse. */
+export const on = (color: string) => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16)) as [number, number, number];
+  return 0.299 * r + 0.587 * g + 0.114 * b > 130 ? '#170f33' : '#fffaf0';
+};
+
 export const avatar = (p: Profile, size = 36) => {
   const bot = parseRobot(p.icon);
   const look = bot ? robot(bot, esc(p.color), size) : icon(p.icon, Math.round(size * 0.55));
