@@ -2,7 +2,7 @@ import '@fontsource/bungee/latin.css';
 import '@fontsource-variable/bricolage-grotesque';
 import './style.css';
 import * as db from './db';
-import type { Category, Data, Debates, Status } from './db';
+import type { Category, Data, Debates, Photo, Status } from './db';
 import { fridays, label, today } from './dates';
 import { badgesSheet, fillBadges } from './badges';
 import { addSheet, classicsForm, itemForm, partyForm, placeForm, profileForm } from './forms';
@@ -13,7 +13,8 @@ import { mariachis } from './mariachi';
 import { crunch, pizzaBack, taps } from './sfx';
 import { cheers } from './beers';
 import { closeSheet, esc, fail, toast } from './ui';
-import { announce, pushOn, togglePush } from './push';
+import { announce, followProfile, pushOn, togglePush, type Kind } from './push';
+import { gallery, pickPhotos, viewer } from './photos';
 import { argueForm, debateForm, debateList, debatePage, vote } from './debates';
 import * as views from './views';
 
@@ -25,7 +26,9 @@ const store = (key: string, value: unknown) => { try { localStorage.setItem(key,
 const CACHE = 'vendredapp.cache';
 let data = recall<Data>(CACHE);
 let turn = 0;
-let tab: views.Tab = 'infos';
+// une notification de photos ouvre directement le bon onglet : #/s/<soirée>/photos
+const startTab = (): views.Tab => (location.hash.endsWith('/photos') ? 'photos' : 'infos');
+let tab: views.Tab = startTab();
 let editing = false;
 
 const route = () => location.hash.replace(/^#\/?/, '').split('/');
@@ -77,6 +80,22 @@ function drawDebates(loaded: Data, user: NonNullable<ReturnType<typeof me>>): vo
   });
 }
 
+// photos déjà vues, par soirée ; chargées seulement quand on ouvre l'onglet
+const shots = new Map<string, Photo[]>();
+
+/** Les photos ont leur propre chargement : le reste de l'app n'en dépend pas. */
+function loadPhotos(party: string): void {
+  db.photos(party).then((fresh) => {
+    const changed = JSON.stringify(shots.get(party)) !== JSON.stringify(fresh);
+    shots.set(party, fresh);
+    if (changed && tab === 'photos' && openParty()?.id === party && data) draw(data);
+  }).catch((error) => {
+    if (/photos/.test(String(error.message))) { if (tab === 'photos') toast('Les photos ne sont pas encore activées'); }
+    else fail(error);
+  });
+}
+
+let fetched = '';
 function draw(loaded: Data): void {
   const user = me();
   const [page] = route();
@@ -99,9 +118,12 @@ function draw(loaded: Data): void {
     // la pizza et les bières restent les mêmes d'un dessin à l'autre : une animation en cours n'est pas coupée
     const decor = app.querySelector('.decor');
     decor?.querySelector('.pizza')?.classList.remove('chomp', 'back');
-    app.innerHTML = views.party(loaded, user, current, tab, editing);
+    app.innerHTML = views.party(loaded, user, current, tab, editing, tab === 'photos' ? gallery(shots.get(current.id)) : '');
     if (decor) app.querySelector('.decor')?.replaceWith(decor);
     bounce(loaded, current.id);
+    // une seule demande par chargement des données, sinon le dessin et le chargement se relancent sans fin
+    const stamp = `${current.id}:${turn}:${tab}`;
+    if (tab === 'photos' && fetched !== stamp) { fetched = stamp; loadPhotos(current.id); }
   } else if (page === 'debats') drawDebates(loaded, user);
   else if (page === 'reglages') app.innerHTML = views.settings();
   else if (page === 'lieux') app.innerHTML = views.places(loaded, user);
@@ -138,6 +160,9 @@ function bounce(loaded: Data, partyId: string): void {
   }
 }
 
+/** Après un envoi ou une suppression. */
+const reloadPhotos = (party: string) => () => loadPhotos(party);
+
 async function create(day: string): Promise<void> {
   const id = await db.insert('parties', { day, starts_at: '19:30' });
   void announce(id);
@@ -168,6 +193,7 @@ async function act(button: HTMLElement): Promise<void> {
   const current = openParty();
   const choose = async (profile: string) => {
     localStorage.setItem(ME, profile);
+    void followProfile(profile);
     if (route()[0] !== 's') location.hash = '#/profil'; // un lien vers une soirée reste sur la soirée
     await refresh();
   };
@@ -180,10 +206,10 @@ async function act(button: HTMLElement): Promise<void> {
       if (button.getAttribute('aria-busy')) return;
       button.setAttribute('aria-busy', 'true'); // l'autorisation et le serveur prennent un instant
       try {
-        toast(await togglePush());
+        toast(await togglePush(button.dataset.kind as Kind, user!.id));
       } finally {
         button.removeAttribute('aria-busy');
-        button.setAttribute('aria-checked', String(pushOn()));
+        button.setAttribute('aria-checked', String(pushOn(button.dataset.kind as Kind)));
       }
       return;
     }
@@ -195,6 +221,8 @@ async function act(button: HTMLElement): Promise<void> {
     case 'chaos': return chaos();
     case 'badges': return badgesSheet();
     case 'classics': return classicsForm();
+    case 'add-photos': return pickPhotos(current!.id, user!.id, reloadPhotos(current!.id));
+    case 'view-photo': return viewer(shots.get(current!.id)!, loaded, id!, reloadPhotos(current!.id));
     case 'new-debate': return debateForm(user!.id, refresh);
     case 'edit-debate': return debateForm(user!.id, refresh, debates!.debates.find((d) => d.id === id));
     case 'argue': return argueForm(debates!, user!.id, id!, refresh);
@@ -278,7 +306,7 @@ function broken(error: unknown): void {
 const reload = (shown?: string) => { refresh(shown).catch(broken); };
 let pending = 0;
 db.watch(() => { clearTimeout(pending); pending = window.setTimeout(() => reload(), 250); });
-addEventListener('hashchange', () => { editing = false; tab = 'infos'; closeSheet(); scrollTo(0, 0); reload(preview()); });
+addEventListener('hashchange', () => { editing = false; tab = startTab(); closeSheet(); scrollTo(0, 0); reload(preview()); });
 // soirée supprimée : elle ne doit pas réapparaître depuis la mémoire
 addEventListener('removed', (e) => { if (data) data.parties = data.parties.filter((p) => p.id !== (e as CustomEvent<string>).detail); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) reload(); });

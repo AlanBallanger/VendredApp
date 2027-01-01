@@ -1,4 +1,4 @@
-// Fonction Edge « notify-party » : prévient les abonnés qu'une soirée vient d'être créée.
+// Fonction Edge « notify-party » : prévient les abonnés d'une nouvelle soirée ou de nouvelles photos.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import webpush from 'npm:web-push@3.6.7';
 
@@ -20,33 +20,54 @@ async function keys(): Promise<{ public_key: string; private_key: string }> {
   return data;
 }
 
+const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
+const dayName = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+
+type Subscription = { endpoint: string; p256dh: string; auth: string; profile_id: string | null; parties: boolean; photos: boolean };
+const subscribers = async () => ((await db.from('push_subscriptions').select()).data ?? []) as Subscription[];
+
+async function send(list: Subscription[], pair: { public_key: string; private_key: string }, message: object) {
+  webpush.setVapidDetails('https://alanballanger.github.io/VendredApp/', pair.public_key, pair.private_key);
+  let sent = 0;
+  await Promise.all(list.map(async (s) => {
+    try {
+      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(message), { TTL: 86400 });
+      sent++;
+    } catch (error) {
+      const code = (error as { statusCode?: number }).statusCode;
+      if (code === 404 || code === 410) await db.from('push_subscriptions').delete().eq('endpoint', s.endpoint); // abonnement expiré
+    }
+  }));
+  return reply({ sent });
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   try {
-    const { party_id, from } = await req.json();
+    const { party_id, from, photos_by } = await req.json();
     const pair = await keys();
     if (!party_id) return reply({ key: pair.public_key });
+    const { data: party } = await db.from('parties').select('id, day, created_at').eq('id', party_id).maybeSingle();
+    if (!party) return reply({ sent: 0 });
+
+    if (photos_by) {
+      // seulement si cette personne vient vraiment d'ajouter une photo, et au plus une annonce toutes les 10 minutes
+      const { data: fresh } = await db.from('photos').select('id').eq('party_id', party_id).eq('profile_id', photos_by).gte('created_at', ago(5)).limit(1);
+      if (!fresh?.length) return reply({ sent: 0 });
+      await db.from('push_photo_sent').delete().eq('party_id', party_id).eq('profile_id', photos_by).lt('sent_at', ago(10));
+      if ((await db.from('push_photo_sent').insert({ party_id, profile_id: photos_by })).error) return reply({ sent: 0 });
+
+      const { data: author } = await db.from('profiles').select('name').eq('id', photos_by).maybeSingle();
+      const { data: coming } = await db.from('rsvps').select('profile_id').eq('party_id', party_id).eq('status', 'yes');
+      const guests = new Set((coming ?? []).map((r) => r.profile_id));
+      const list = (await subscribers()).filter((s) => s.photos && s.profile_id && s.profile_id !== photos_by && guests.has(s.profile_id) && s.endpoint !== from);
+      return send(list, pair, { title: 'Nouvelles photos !', body: `${author?.name ?? 'Quelqu’un'} a ajouté des photos à la soirée du ${dayName(party.day)}.`, url: `./#/s/${party.id}/photos` });
+    }
 
     // seulement une soirée créée il y a moins de 5 minutes, et annoncée une seule fois
-    const since = new Date(Date.now() - 5 * 60_000).toISOString();
-    const { data: party } = await db.from('parties').select('id, day').eq('id', party_id).gte('created_at', since).maybeSingle();
-    if (!party || (await db.from('push_sent').insert({ party_id })).error) return reply({ sent: 0 });
-
-    const day = new Date(`${party.day}T12:00:00Z`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
-    const message = JSON.stringify({ title: 'Nouvelle soirée !', body: `Rendez-vous ${day}. Tu viens ?`, url: `./#/s/${party.id}` });
-    const { data: subscriptions } = await db.from('push_subscriptions').select();
-    webpush.setVapidDetails('https://alanballanger.github.io/VendredApp/', pair.public_key, pair.private_key);
-    let sent = 0;
-    await Promise.all((subscriptions ?? []).filter((s) => s.endpoint !== from).map(async (s) => {
-      try {
-        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, message, { TTL: 86400 });
-        sent++;
-      } catch (error) {
-        const code = (error as { statusCode?: number }).statusCode;
-        if (code === 404 || code === 410) await db.from('push_subscriptions').delete().eq('endpoint', s.endpoint); // abonnement expiré
-      }
-    }));
-    return reply({ sent });
+    if (Date.parse(party.created_at) < Date.parse(ago(5)) || (await db.from('push_sent').insert({ party_id })).error) return reply({ sent: 0 });
+    const list = (await subscribers()).filter((s) => s.parties && s.endpoint !== from);
+    return send(list, pair, { title: 'Nouvelle soirée !', body: `Rendez-vous ${dayName(party.day)}. Tu viens ?`, url: `./#/s/${party.id}` });
   } catch (error) {
     return reply({ error: String((error as Error).message ?? error) }, 500);
   }

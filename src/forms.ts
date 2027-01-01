@@ -108,7 +108,7 @@ export function partyForm(data: Data, current: Party, done: () => Promise<void>)
       });
       await done();
     },
-    danger: { label: 'Supprimer la soirée', confirm: 'Supprimer définitivement cette soirée et son menu ?', run: async () => { await db.remove('parties', current.id); dispatchEvent(new CustomEvent('removed', { detail: current.id })); location.hash = '#/'; } },
+    danger: { label: 'Supprimer la soirée', confirm: 'Supprimer définitivement cette soirée et son menu ?', run: async () => { await db.photos(current.id).then(db.removePhotos).catch(() => { /* photos pas encore activées */ }); await db.remove('parties', current.id); dispatchEvent(new CustomEvent('removed', { detail: current.id })); location.hash = '#/'; } },
   });
   wireWhere(dialog);
   dialog.querySelector('[data-cancel]')!.addEventListener('click', () => {

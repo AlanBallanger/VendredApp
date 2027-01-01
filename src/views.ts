@@ -4,7 +4,7 @@ import { fridays, hour, label, today, parse } from './dates';
 import { icon, type IconName } from './icons';
 import { colorBox, colorButton, HEADS, onColor } from './wheel';
 import { ACCESSORIES, encodeRobot, EYES, HAIR, MOODS, nickname, parseRobot, robot } from './robot';
-import { pushOn } from './push';
+import { pushOn, type Kind } from './push';
 import { avatar, esc } from './ui';
 import { CAT_ART, FACT_ART, TAB_ART } from './tabart';
 
@@ -119,9 +119,9 @@ function fact(glyph: keyof typeof FACT_ART, name: string, value: string, empty: 
   return `<li><span class="sticker">${FACT_ART[glyph]}</span><div><small>${name}</small>${value ? `<strong>${value}</strong>` : `<em>${empty}</em>`}</div></li>`;
 }
 
-export type Tab = 'infos' | 'menu' | 'guests';
+export type Tab = 'infos' | 'menu' | 'guests' | 'photos';
 
-const TABS: [Tab, string][] = [['infos', 'Infos'], ['menu', 'Menu'], ['guests', 'Participants']];
+const TABS: [Tab, string][] = [['infos', 'Infos'], ['menu', 'Menu'], ['guests', 'Participants'], ['photos', 'Photos']];
 
 // la part se croque de la pointe vers la croûte : il reste toujours un seul morceau, de plus en plus petit
 // chaque valeur est le haut de la morsure ; tout ce qui est dessous est mangé, avec un bord en traces de dents
@@ -145,7 +145,7 @@ const SHARDS = ([
 ] as const).map(([x, y, r, d, fill]) => `<path d="${d}" fill="${fill}" style="--dx:${x}px;--dy:${y}px;--r:${r}deg"/>`).join('');
 const BEERS = `<svg class="beers" viewBox="0 0 200 160" width="170" height="136"><rect class="hit" x="12" y="14" width="188" height="146" fill="transparent"/><g class="mug-l">${mug(0, -10)}</g><g class="mug-r">${mug(70, 8)}</g><g class="foam" fill="#fff" stroke="#170f33" stroke-width="3">${FOAM}</g><g class="shards" transform="translate(96 74)" stroke="#170f33" stroke-width="4" stroke-linejoin="round">${SHARDS}</g></svg>`;
 
-export function party(data: Data, me: Profile, current: Party, tab: Tab, editing: boolean): string {
+export function party(data: Data, me: Profile, current: Party, tab: Tab, editing: boolean, shots = ''): string {
   const place = data.places.find((p) => p.id === current.place_id);
   const answers = data.rsvps.filter((r) => r.party_id === current.id);
   const mine = answers.find((r) => r.profile_id === me.id);
@@ -158,6 +158,7 @@ export function party(data: Data, me: Profile, current: Party, tab: Tab, editing
     ? `<small>moi</small><span class="mark ${status}">${icon(glyph, 28)}</span>` : ''}</li>`;
   const reply = ANSWERS.find(([s]) => s === mine?.status);
   const panels: Record<Tab, string> = {
+    photos: shots,
     infos: `<section class="card ticket">
         <span class="disco">${icon('party', 40)}</span>
         <header><h2>${placeHtml(data, current)}</h2></header>
@@ -228,15 +229,20 @@ export function account(me: Profile): string {
     <button class="ugly" data-action="chaos">clique<br>pas</button>`;
 }
 
+function toggle(kind: Kind, glyph: IconName, title: string, text: string): string {
+  return `<button class="setting" role="switch" data-action="notify" data-kind="${kind}" aria-checked="${pushOn(kind)}">
+        <span class="bubble">${icon(glyph, 22)}</span>
+        <span class="text"><strong>${title}</strong><small>${text}</small></span>
+        <span class="switch" aria-hidden="true"><i>${icon('check', 14)}</i></span>
+      </button>`;
+}
+
 export function settings(): string {
   return `<nav class="top"><a class="round" href="#/profil" aria-label="Retour">${icon('back')}</a><h1>Paramètres</h1></nav>
     <section class="card settings">
       <h2>Notifications</h2>
-      <button class="setting" role="switch" data-action="notify" aria-checked="${pushOn()}">
-        <span class="bubble">${icon('bell', 22)}</span>
-        <span class="text"><strong>Nouvelles soirées</strong><small>Sois prévenu dès qu’une soirée est créée</small></span>
-        <span class="switch" aria-hidden="true"><i>${icon('check', 14)}</i></span>
-      </button>
+      ${toggle('parties', 'bell', 'Nouvelles soirées', 'Sois prévenu dès qu’une soirée est créée')}
+      ${toggle('photos', 'image', 'Nouvelles photos', 'Pour les soirées où tu viens')}
     </section>`;
 }
 

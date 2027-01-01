@@ -79,7 +79,23 @@ function pretty(select: HTMLSelectElement, face?: (value: string, text: string) 
   document.addEventListener('click', (e) => { if (!box.contains(e.target as Node)) close(); });
 }
 
-export const closeSheet = () => document.querySelector('dialog')?.remove();
+export const closeSheet = () => document.querySelectorAll('dialog').forEach((d) => d.remove());
+
+/** Confirmation dans le style de l'app, à la place de la boîte du navigateur. Fermer sans choisir = non. */
+export function ask(message: string, yes: string): Promise<boolean> {
+  const box = document.createElement('dialog');
+  box.className = 'ask';
+  box.innerHTML = `<p>${esc(message)}</p><div><button type="button" data-no>Annuler</button><button type="button" class="danger">${icon('trash')}${esc(yes)}</button></div>`;
+  document.body.append(box);
+  return new Promise((resolve) => {
+    const done = (answer: boolean) => { box.remove(); resolve(answer); };
+    box.querySelector('[data-no]')!.addEventListener('click', () => done(false));
+    box.querySelector('.danger')!.addEventListener('click', () => done(true));
+    box.addEventListener('click', (e) => { if (e.target === box) done(false); });
+    box.addEventListener('cancel', () => done(false));
+    box.showModal();
+  });
+}
 
 export function sheet({ title, body, submit, submitArt, save, danger, extra, faces }: Sheet): HTMLDialogElement {
   closeSheet();
@@ -99,7 +115,7 @@ export function sheet({ title, body, submit, submitArt, save, danger, extra, fac
     if (save) run(() => save(new FormData(form)));
   });
   dialog.querySelector('[data-close]')!.addEventListener('click', () => dialog.remove());
-  dialog.querySelector('[data-danger]')?.addEventListener('click', () => { if (confirm(danger!.confirm)) run(danger!.run); });
+  dialog.querySelector('[data-danger]')?.addEventListener('click', () => { void ask(danger!.confirm, danger!.label).then((ok) => { if (ok && dialog.isConnected) run(danger!.run); }); });
   dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.remove(); });
   dialog.addEventListener('close', () => dialog.remove());
   dialog.querySelectorAll<HTMLSelectElement>('select').forEach((s) => pretty(s, faces?.[s.name]));

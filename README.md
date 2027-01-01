@@ -29,3 +29,8 @@ Chaque push sur `main` déploie sur GitHub Pages (Settings, Pages, Source « Git
 ## Débats
 
 Lancer une fois `supabase/debates.sql` dans Supabase (SQL Editor). Le script n'efface rien.
+
+## Photos
+
+Lancer une fois `supabase/photos.sql` dans Supabase (SQL Editor). Les photos sont réduites sur le téléphone avant l'envoi.
+Pour les notifications de photos : relancer `supabase/notifications.sql` et redéployer la fonction `notify-party`.

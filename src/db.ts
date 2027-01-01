@@ -24,6 +24,8 @@ export type Debate = { id: string; question: string; side_a: string; side_b: str
 export type Vote = { debate_id: string; profile_id: string; side: 0 | 1; argument: string };
 export type Debates = { debates: Debate[]; votes: Vote[] };
 
+export type Photo = { id: string; party_id: string; profile_id: string | null; path: string };
+
 function unwrap<T>({ data, error }: { data: T; error: { message: string } | null }): T {
   if (error) throw new Error(error.message);
   return data;
@@ -75,6 +77,29 @@ export async function vote(row: Vote): Promise<void> {
 
 export async function unvote(debate: string, profile: string): Promise<void> {
   unwrap(await client.from('debate_votes').delete().eq('debate_id', debate).eq('profile_id', profile));
+}
+
+const mini = (path: string) => path.replace('.jpg', '-mini.jpg');
+
+export const photoUrl = (path: string, small = false) => client.storage.from('photos').getPublicUrl(small ? mini(path) : path).data.publicUrl;
+
+export async function photos(party: string): Promise<Photo[]> {
+  return unwrap(await client.from('photos').select().eq('party_id', party).order('created_at', { ascending: false })) as Photo[];
+}
+
+export async function addPhoto(party: string, profile: string, full: Blob, small: Blob): Promise<void> {
+  const path = `${party}/${crypto.randomUUID()}.jpg`;
+  const files = client.storage.from('photos');
+  const options = { contentType: 'image/jpeg', cacheControl: '31536000' };
+  unwrap(await files.upload(path, full, options));
+  unwrap(await files.upload(mini(path), small, options));
+  unwrap(await client.from('photos').insert({ party_id: party, profile_id: profile, path }));
+}
+
+export async function removePhotos(list: Photo[]): Promise<void> {
+  if (!list.length) return;
+  unwrap(await client.storage.from('photos').remove(list.flatMap((p) => [p.path, mini(p.path)])));
+  unwrap(await client.from('photos').delete().in('id', list.map((p) => p.id)));
 }
 
 export async function rpc(name: string, args: object): Promise<void> {

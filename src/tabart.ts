@@ -16,7 +16,12 @@ const toppings = shape('M8 17C18 4 46 4 56 17L52 23Q32 12 12 23Z', '#e08b30') + 
 // Participants : trois têtes comme celles des profils
 const head = (color: string, mood: string, x: number, y: number) => robot({ eyes: '#fffaf0', wears: [], mood }, color, 34).replace('<svg ', `<svg x="${x}" y="${y}" `);
 
+// Photos : un polaroïd avec soleil et colline
+const polaroid = shape('M10 8H54V56H10Z', '#fffaf0');
+const view = shape('M16 14H48V42H16Z', '#5fd4f0') + dot(39, 22, 4.5, '#ffcf24') + shape('M16 42L27 27L35 36L40 32L48 42Z', '#3fd69b');
+
 export const TAB_ART = {
+  photos: art(`<g transform="rotate(7 32 32)">${shadowed(polaroid)}${view}</g>`),
   infos: art(`<g transform="rotate(-7 32 32)">${shadowed(sheet)}${list}</g>`),
   menu: art(shadowed(slice) + toppings),
   guests: `<svg viewBox="0 0 76 46" width="63" height="38" aria-hidden="true">${head('#6aa9ff', 'content', -1, 9)}${head('#f472b6', 'content', 43, 9)}${head('#7bd88f', 'content', 21, 1)}</svg>`,

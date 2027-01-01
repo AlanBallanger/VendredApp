@@ -1,42 +1,65 @@
-// Notifications « nouvelle soirée » (voir supabase/notifications.sql et la fonction notify-party).
+// Notifications : nouvelles soirées et nouvelles photos (voir supabase/notifications.sql et la fonction notify-party).
 import { invoke, rpc } from './db';
 
-const FLAG = 'vendredapp.push';
+export type Kind = 'parties' | 'photos';
+// 'vendredapp.push' est l'ancien nom du réglage des soirées : on le garde
+const FLAG: Record<Kind, string> = { parties: 'vendredapp.push', photos: 'vendredapp.push.photos' };
+const DONE: Record<Kind, string> = { parties: 'Tu seras prévenu des nouvelles soirées', photos: 'Tu seras prévenu des nouvelles photos' };
 
-export const pushOn = () => localStorage.getItem(FLAG) === '1' && 'Notification' in window && Notification.permission === 'granted';
+const wanted = (kind: Kind) => localStorage.getItem(FLAG[kind]) === '1';
+export const pushOn = (kind: Kind) => wanted(kind) && 'Notification' in window && Notification.permission === 'granted';
 
 const current = async () => (await (await navigator.serviceWorker.ready).pushManager.getSubscription());
 
-/** Active ou coupe les notifications sur ce téléphone ; renvoie le message à afficher. */
-export async function togglePush(): Promise<string> {
+async function save(subscription: PushSubscription, profile: string): Promise<void> {
+  const { endpoint, keys } = subscription.toJSON();
+  await rpc('push_subscribe', { p_endpoint: endpoint, p_p256dh: keys!.p256dh, p_auth: keys!.auth, p_profile: profile, p_parties: wanted('parties'), p_photos: wanted('photos') });
+}
+
+/** Active ou coupe un type de notification sur ce téléphone ; renvoie le message à afficher. */
+export async function togglePush(kind: Kind, profile: string): Promise<string> {
   if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
     return 'Ajoute d’abord l’app à l’écran d’accueil pour avoir les notifications';
   }
-  if (pushOn()) {
-    const old = await current();
-    if (old) {
-      await rpc('push_unsubscribe', { p_endpoint: old.endpoint });
-      await old.unsubscribe();
+  const on = !pushOn(kind);
+  if (on && await Notification.requestPermission() !== 'granted') return 'Notifications refusées dans les réglages du téléphone';
+  const before = localStorage.getItem(FLAG[kind]);
+  localStorage.setItem(FLAG[kind], on ? '1' : '0');
+  try {
+    let subscription = await current();
+    if (!wanted('parties') && !wanted('photos')) {
+      if (subscription) {
+        await rpc('push_unsubscribe', { p_endpoint: subscription.endpoint });
+        await subscription.unsubscribe();
+      }
+      return 'Notifications coupées';
     }
-    localStorage.removeItem(FLAG);
-    return 'Notifications coupées';
-  }
-  if (await Notification.requestPermission() !== 'granted') return 'Notifications refusées dans les réglages du téléphone';
-  const { key } = await invoke<{ key: string }>('notify-party', {}).catch(() => {
+    if (!subscription) {
+      const { key } = await invoke<{ key: string }>('notify-party', {});
+      subscription = await (await navigator.serviceWorker.ready).pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+    }
+    await save(subscription, profile);
+    return on ? DONE[kind] : 'Notifications coupées';
+  } catch {
+    if (before === null) localStorage.removeItem(FLAG[kind]);
+    else localStorage.setItem(FLAG[kind], before);
     throw new Error('Les notifications ne sont pas encore prêtes côté serveur');
-  });
-  const registration = await navigator.serviceWorker.ready;
-  const subscription = await current() ?? await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
-  const { endpoint, keys } = subscription.toJSON();
-  await rpc('push_subscribe', { p_endpoint: endpoint, p_p256dh: keys!.p256dh, p_auth: keys!.auth });
-  localStorage.setItem(FLAG, '1');
-  return 'Tu seras prévenu des nouvelles soirées';
+  }
 }
 
-/** Prévient les autres ; un échec ne doit jamais gêner la création de la soirée. */
-export async function announce(party: string): Promise<void> {
+/** Changement de profil : l'abonnement suit la personne qui utilise le téléphone. */
+export async function followProfile(profile: string): Promise<void> {
   try {
-    const mine = pushOn() ? (await current())?.endpoint : undefined;
-    await invoke('notify-party', { party_id: party, from: mine });
+    if (!pushOn('parties') && !pushOn('photos')) return;
+    const subscription = await current();
+    if (subscription) await save(subscription, profile);
+  } catch { /* hors ligne ou serveur pas prêt : ce sera pour la prochaine fois */ }
+}
+
+/** Prévient les autres ; un échec ne doit jamais gêner la création de la soirée ou l'envoi des photos. */
+export async function announce(party: string, photosBy?: string): Promise<void> {
+  try {
+    const from = pushOn('parties') || pushOn('photos') ? (await current())?.endpoint : undefined;
+    await invoke('notify-party', { party_id: party, from, photos_by: photosBy });
   } catch { /* notifications pas encore installées, ou hors ligne */ }
 }
