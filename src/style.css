@@ -486,7 +486,7 @@ svg.locked { filter: grayscale(1); opacity: .4; }
 .ugly { position: fixed; right: 14px; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 5; width: 56px; height: 56px; padding: 0; border: 3px solid #170f33; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #ffb0a0 0 9%, #ff5533 30%, #d8301c); color: #fffaf0; font: 9px Bungee, sans-serif; text-shadow: 1px 1px 0 #170f33; box-shadow: 0 5px 0 #8f1b10, 0 5px 0 3px #170f33; animation: ugly-hop 2.2s ease-in-out infinite; }
 .ugly:active { translate: 0 4px; box-shadow: 0 1px 0 #8f1b10, 0 1px 0 3px #170f33; animation: none; }
 @keyframes ugly-hop { 0%, 60%, 100% { transform: none; } 68% { transform: translateY(-14px) rotate(-10deg) scale(1.08); } 76% { transform: rotate(9deg) scale(1.1, .9); } 84% { transform: translateY(-6px) rotate(-5deg); } 92% { transform: rotate(2deg); } }
-/* les 10 secondes infernales */
+/* les 5 secondes infernales */
 .chaos { position: fixed; inset: 0; z-index: 90; overflow: hidden; pointer-events: none; }
 .chaos b { position: absolute; top: 8px; left: 0; right: 0; text-align: center; font: 96px Bungee, sans-serif; color: #ffcf24; -webkit-text-stroke: 4px #170f33; }
 .chaos em { position: absolute; font: 40px Bungee, sans-serif; color: #fffaf0; text-shadow: 3px 3px 0 #170f33; rotate: -12deg; }
@@ -499,3 +499,24 @@ html.drunk { animation: woozy 1.6s ease-in-out infinite alternate; }
 @keyframes woozy { from { background-color: #2438c9; } 50% { background-color: #7a24c9; } to { background-color: #1f8f5f; } }
 .mine:has(+ .ugly) { margin-bottom: 80px; } /* le dernier bloc reste atteignable au-dessus du bouton */
 @media (prefers-reduced-motion: reduce) { .ugly { animation: none; } }
+
+/* paramètres */
+.settings { background: var(--paper); color: var(--ink); display: flex; flex-direction: column; gap: 12px; }
+.settings h2 { font-family: var(--display); font-size: 1.05rem; }
+.settings .setting { display: flex; align-items: center; gap: 12px; width: 100%; padding: 4px 0; border: 0; background: none; box-shadow: none; color: inherit; text-align: left; }
+.settings .bubble { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border: var(--line); border-radius: 50%; background: var(--lilac); }
+.settings .text { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.settings .text small { font-weight: 500; color: var(--muted); }
+.switch { flex: none; width: 58px; height: 34px; padding: 2.5px; border: var(--line); border-radius: 99px; background: #d9d5e6; transition: background .2s; }
+.switch i { display: grid; place-items: center; width: 24px; height: 24px; border: var(--line); border-radius: 50%; background: #fff; color: transparent; transition: translate .25s cubic-bezier(.3, 1.6, .5, 1); }
+.setting[aria-checked="true"] .switch { background: var(--mint); }
+.setting[aria-checked="true"] .switch i { translate: 24px 0; color: var(--ink); }
+.setting[aria-busy] .switch { opacity: .5; }
+
+/* accueil : resserré juste ce qu'il faut pour que le bouton des débats tienne à l'écran */
+.hero { gap: 11px; padding: 16px 20px; }
+.add { min-height: 48px; }
+.places, .debates { min-height: 46px; padding-block: 6px; }
+.past + .debates { margin-top: -2px; }
+
+.debates { background: var(--lilac); color: var(--ink); }

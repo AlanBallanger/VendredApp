@@ -4,6 +4,7 @@ import { fridays, hour, label, today, parse } from './dates';
 import { icon, type IconName } from './icons';
 import { colorBox, colorButton, HEADS, onColor } from './wheel';
 import { ACCESSORIES, encodeRobot, EYES, HAIR, MOODS, nickname, parseRobot, robot } from './robot';
+import { pushOn } from './push';
 import { avatar, esc } from './ui';
 import { CAT_ART, FACT_ART, TAB_ART } from './tabart';
 
@@ -81,7 +82,12 @@ export function home(data: Data, me: Profile): string {
     <button class="primary add" data-action="add">${icon('plus')}Ajouter une soirée</button>
     ${others.length ? `<h3>À venir</h3>${others.map((p) => row(data, p, true)).join('')}` : ''}
     <a class="button ghost places" href="#/lieux">${icon('house')}Gérer les lieux</a>
-    <a class="past" href="#/archives">Voir les précédents</a>`;
+    <a class="past" href="#/archives">Voir les précédents</a>
+    <a class="button debates" href="#/debats">${icon('debate')}Débats en cours</a>`;
+}
+
+export function debates(me: Profile): string {
+  return `${top(me, 'Débats en cours', true)}<p class="empty">Aucun débat en cours.</p>`;
 }
 
 export function archives(data: Data, me: Profile): string {
@@ -212,13 +218,26 @@ export function places(data: Data, me: Profile): string {
 export function account(me: Profile): string {
   const stat = (key: string, text: string) => `<div class="card stat ${key}"><strong data-stat="${key}">…</strong><small>${text}</small></div>`;
   return `<nav class="top"><a class="round" href="#/" aria-label="Retour">${icon('back')}</a>
-      <div><button class="round logout" data-action="logout" aria-label="Se déconnecter">${icon('out')}</button></div></nav>
+      <div><a class="round" href="#/reglages" aria-label="Paramètres">${icon('settings')}</a>
+      <button class="round logout" data-action="logout" aria-label="Se déconnecter">${icon('out')}</button></div></nav>
     <div class="showcase">${avatar(me, 170)}<button class="round" data-action="edit-profile" aria-label="Personnaliser ma tête">${icon('edit', 18)}</button></div>
     <h1 class="myname">${esc(me.name)}</h1>
     <div class="stats">${stat('parties', 'soirées')}${stat('dishes', 'plats apportés')}</div>
     <button class="card mine succes" data-action="badges"><span class="head"><strong>Mes succès</strong><b class="badge">…</b></span><span class="medals"></span></button>
     <button class="card row mine" data-action="classics"><span class="lead"><span class="bubble">${icon('star', 24)}</span><strong>Mes classiques</strong></span>${icon('next', 24)}</button>
     <button class="ugly" data-action="chaos">clique<br>pas</button>`;
+}
+
+export function settings(): string {
+  return `<nav class="top"><a class="round" href="#/profil" aria-label="Retour">${icon('back')}</a><h1>Paramètres</h1></nav>
+    <section class="card settings">
+      <h2>Notifications</h2>
+      <button class="setting" role="switch" data-action="notify" aria-checked="${pushOn()}">
+        <span class="bubble">${icon('bell', 22)}</span>
+        <span class="text"><strong>Nouvelles soirées</strong><small>Sois prévenu dès qu’une soirée est créée</small></span>
+        <span class="switch" aria-hidden="true"><i>${icon('check', 14)}</i></span>
+      </button>
+    </section>`;
 }
 
 export const musicGlyph = () => icon(musicMuted() ? 'mute' : 'sound');

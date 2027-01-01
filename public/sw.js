@@ -14,3 +14,15 @@ self.addEventListener('fetch', (e) => {
       .catch(() => caches.match(e.request).then((r) => r || caches.match('./')))
   );
 });
+
+// notifications « nouvelle soirée »
+self.addEventListener('push', (e) => {
+  const { title, body, url } = e.data ? e.data.json() : { title: 'VendredApp', body: '', url: './' };
+  e.waitUntil(self.registration.showNotification(title, { body, icon: './icons/icon-192.png', data: url }));
+});
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const url = new URL(e.notification.data || './', self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({ type: 'window' }).then((open) =>
+    open[0] ? open[0].focus().then((w) => w.navigate(url)) : self.clients.openWindow(url)));
+});

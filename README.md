@@ -8,6 +8,13 @@ Exécuter `supabase/schema.sql` dans l'éditeur SQL. Le script recrée les table
 
 Il n'y a ni compte ni mot de passe : toute personne qui a l'adresse de l'app peut tout lire et tout modifier.
 
+## Notifications des nouvelles soirées
+
+1. Exécuter `supabase/notifications.sql` dans l'éditeur SQL (n'efface rien).
+2. Edge Functions, déployer une fonction nommée `notify-party` avec le contenu de `supabase/functions/notify-party/index.ts`, « Verify JWT » désactivé.
+
+Dans l'app, chacun active les notifications dans les paramètres (roue crantée du profil).
+
 ## Lancer
 
 ```bash

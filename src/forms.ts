@@ -172,6 +172,15 @@ const ADD_TITLES: Record<string, string> = {
   desserts: 'Ajouter des desserts', autre: 'Ajouter autre chose',
 };
 
+// exemples en grisé, adaptés à la rubrique
+const EXAMPLES: Record<Category, string> = {
+  apero: 'Chips&#10;Olives&#10;Saucisson',
+  boissons: 'Jus de pomme&#10;Coca&#10;Bières',
+  plats: 'Lasagnes&#10;Quiche&#10;Salade de riz',
+  desserts: 'Tarte aux pommes&#10;Mousse au chocolat&#10;Glace',
+  autre: 'Glaçons&#10;Serviettes&#10;Gobelets',
+};
+
 export function itemForm(data: Data, partyId: string, start: Partial<Item>, done: () => Promise<void>): void {
   const id = start.id;
   const dialog = sheet({
@@ -181,7 +190,7 @@ export function itemForm(data: Data, partyId: string, start: Partial<Item>, done
       <label class="who-field"><select name="who" aria-label="Apporté par">${options([['', 'Personne pour l\'instant'], ...people(data)], start.profile_id ?? '')}</select></label>`
         : `<div class="units mode"><label><input type="radio" name="mode" value="bring" checked><span>${BTN_ART.bring}J'apporte</span></label><label><input type="radio" name="mode" value="ask"><span>${BTN_ART.ask}Je demande</span></label></div>
       ${classicsRow(start.category)}
-      <label class="big">Quoi ?<textarea name="name" rows="2" required placeholder="Chips&#10;Olives&#10;Jus de pomme"></textarea><small class="hint">Un produit par ligne, ils seront ajoutés séparément</small></label>`}
+      <label class="big">Quoi ?<textarea name="name" rows="2" required placeholder="${EXAMPLES[start.category ?? 'autre']}"></textarea><small class="hint">Un produit par ligne, ils seront ajoutés séparément</small></label>`}
       <details class="more"${id ? ' open' : ''}><summary>Détails<i aria-hidden="true"></i></summary>
         <div class="more-body">
         <div class="qtyrow"><label>Quantité<input name="qty" maxlength="40" autocomplete="off" value="${esc(start.qty ?? '')}"></label>

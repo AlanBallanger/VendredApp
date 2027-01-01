@@ -13,6 +13,7 @@ import { mariachis } from './mariachi';
 import { crunch, pizzaBack, taps } from './sfx';
 import { cheers } from './beers';
 import { closeSheet, esc, fail, toast } from './ui';
+import { announce, pushOn, togglePush } from './push';
 import * as views from './views';
 
 const ME = 'vendredapp.me';
@@ -56,7 +57,9 @@ function draw(loaded: Data): void {
     app.innerHTML = views.party(loaded, user, current, tab, editing);
     if (decor) app.querySelector('.decor')?.replaceWith(decor);
     bounce(loaded, current.id);
-  } else if (page === 'lieux') app.innerHTML = views.places(loaded, user);
+  } else if (page === 'debats') app.innerHTML = views.debates(user);
+  else if (page === 'reglages') app.innerHTML = views.settings();
+  else if (page === 'lieux') app.innerHTML = views.places(loaded, user);
   else if (page === 'archives') app.innerHTML = views.archives(loaded, user);
   else app.innerHTML = views.home(loaded, user);
 }
@@ -92,6 +95,7 @@ function bounce(loaded: Data, partyId: string): void {
 
 async function create(day: string): Promise<void> {
   const id = await db.insert('parties', { day, starts_at: '19:30' });
+  void announce(id);
   location.hash = `#/s/${id}`;
 }
 
@@ -119,7 +123,7 @@ async function act(button: HTMLElement): Promise<void> {
   const current = openParty();
   const choose = async (profile: string) => {
     localStorage.setItem(ME, profile);
-    if (route()[0] === 'profil') location.hash = '#/';
+    if (route()[0] !== 's') location.hash = '#/profil'; // un lien vers une soirée reste sur la soirée
     await refresh();
   };
   switch (action) {
@@ -127,6 +131,17 @@ async function act(button: HTMLElement): Promise<void> {
     case 'add-profile': return profileForm(undefined, choose);
     case 'edit-profile': return profileForm(user, refresh);
     case 'logout': localStorage.removeItem(ME); draw(loaded); return;
+    case 'notify': {
+      if (button.getAttribute('aria-busy')) return;
+      button.setAttribute('aria-busy', 'true'); // l'autorisation et le serveur prennent un instant
+      try {
+        toast(await togglePush());
+      } finally {
+        button.removeAttribute('aria-busy');
+        button.setAttribute('aria-checked', String(pushOn()));
+      }
+      return;
+    }
     case 'music': // seul le bouton change : la page ne se redessine pas
       toggleMusic();
       button.innerHTML = views.musicGlyph();

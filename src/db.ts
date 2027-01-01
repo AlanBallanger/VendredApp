@@ -57,6 +57,14 @@ export async function answer(row: Rsvp): Promise<void> {
   unwrap(await client.from('rsvps').upsert(row));
 }
 
+export async function rpc(name: string, args: object): Promise<void> {
+  unwrap(await client.rpc(name, args));
+}
+
+export async function invoke<T>(name: string, body: object): Promise<T> {
+  return unwrap(await client.functions.invoke<T>(name, { body })) as T;
+}
+
 export function watch(onChange: () => void): void {
   client.channel('tout').on('postgres_changes', { event: '*', schema: 'public' }, onChange).subscribe();
 }

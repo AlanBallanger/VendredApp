@@ -1,4 +1,4 @@
-// « clique pas » : 10 secondes d'appli ivre et pénible. On peut naviguer, mais rien ne se modifie.
+// « clique pas » : 5 secondes d'appli ivre et pénible. On peut naviguer, mais rien ne se modifie.
 import { parade } from './mariachi';
 
 const ERRORS = ['Erreur 418 : patate introuvable', 'Trop de bière dans le serveur', 'Ton doigt a été refusé', 'Mise à jour du houblon…', 'Hic. Réessaie jamais'];
@@ -21,8 +21,8 @@ export function chaos(): void {
   layer.innerHTML = `<b></b>${calm ? '' : Array.from({ length: 14 }, () => `<i style="left:${rand(0, 95)}%;--s:${rand(14, 46)}px;--d:${rand(0, 2)}s"></i>`).join('')}`;
   document.body.append(layer);
   const count = layer.querySelector('b')!;
-  for (let s = 0; s < 10; s++) at(s * 1000, () => {
-    count.textContent = String(10 - s);
+  for (let s = 0; s < 5; s++) at(s * 1000, () => {
+    count.textContent = String(5 - s);
     count.getAnimations().forEach((a) => a.cancel());
     count.animate([{ scale: 2, opacity: 1 }, { scale: 1, opacity: 0.8 }], 300);
   });
@@ -83,7 +83,7 @@ export function chaos(): void {
     layer.remove();
     document.documentElement.classList.remove('drunk');
   };
-  at(10000, end);
+  at(5000, end);
   if (calm) return;
 
   navigator.vibrate?.([80, 80, 80, 80, 200]);
@@ -104,10 +104,10 @@ export function chaos(): void {
   ], { duration: 650, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' }));
 
   // tête en bas
-  at(1200, () => animations.push(app.animate({ rotate: ['0deg', '180deg', '180deg', '360deg'], offset: [0, 0.25, 0.75, 1] }, { duration: 1800 })));
+  at(600, () => animations.push(app.animate({ rotate: ['0deg', '180deg', '180deg', '360deg'], offset: [0, 0.25, 0.75, 1] }, { duration: 1400 })));
 
   // hoquets
-  for (const ms of [700, 2400, 4700, 6600, 8300]) at(ms, () => {
+  for (const ms of [400, 1700, 3100, 4200]) at(ms, () => {
     animations.push(app.animate({ translate: ['0 0', '0 -60px', '0 14px', '0 0'] }, { duration: 260 }));
     const hic = document.createElement('em');
     hic.textContent = 'hic !';
@@ -118,14 +118,14 @@ export function chaos(): void {
     at(700, () => hic.remove());
   });
 
-  [2500, 6500].forEach((ms) => at(ms, popup));
+  [1100, 2900].forEach((ms) => at(ms, popup));
 
   // gravité : tout tombe en bas de l'écran
-  at(3500, () => {
+  at(2000, () => {
     document.querySelectorAll<HTMLElement>('#app button, #app .mine > *, #app > * > :not(:has(button))').forEach((el, i) => {
       const r = el.getBoundingClientRect();
-      at(i * 70, () => shift(el, rand(-30, 30), Math.max(0, innerHeight - r.bottom - rand(0, 40)), rand(-35, 35)));
-      at(1800 + i * 40, () => shift(el, 0, 0)); // puis chacun remonte à sa place
+      at(i * 50, () => shift(el, rand(-30, 30), Math.max(0, innerHeight - r.bottom - rand(0, 40)), rand(-35, 35)));
+      at(1200 + i * 30, () => shift(el, 0, 0)); // puis chacun remonte à sa place
     });
   });
 }
