@@ -212,8 +212,11 @@ textarea { min-height: 80px; resize: vertical; }
 .units input:checked + span { background: var(--sun); box-shadow: 3px 3px 0 var(--ink); }
 .units input:focus-visible + span { outline: 3px solid var(--blue); outline-offset: 3px; }
 .add { min-height: 56px; font-size: 1.1rem; }
-.places { align-self: stretch; }
-.past { align-self: center; color: var(--paper); opacity: .7; font-size: .9rem; font-weight: 600; padding: 6px 12px; }
+.places { align-self: stretch; background: var(--mint); }
+.past { align-self: center; display: inline-flex; align-items: center; gap: 6px; color: var(--paper); font-size: .85rem; font-weight: 700; padding: 6px 16px; text-decoration: none; }
+/* languette glissée sous la dernière soirée à venir : elle en fait partie, ce n'est pas un bouton de plus */
+.past.tail { align-self: flex-end; margin: -10px 18px 0 0; padding: 7px 14px 6px; background: #e9806e; color: var(--ink); border: var(--line); border-top: 0; border-radius: 0 0 14px 14px; box-shadow: 3px 3px 0 var(--ink); }
+.card.row:has(+ .past.tail) { position: relative; z-index: 1; }
 .list small { font-weight: 600; }
 .list { display: flex; flex-direction: column; gap: 10px; }
 .list button { justify-content: space-between; }
@@ -514,9 +517,9 @@ html.drunk { animation: woozy 1.6s ease-in-out infinite alternate; }
 .setting[aria-busy] .switch { opacity: .5; }
 
 /* accueil : resserré juste ce qu'il faut pour que le bouton des débats tienne à l'écran */
-.hero { gap: 11px; padding: 16px 20px; }
+.hero { gap: 11px; padding: 17px 20px; }
 .add { min-height: 48px; }
-.places, .debates { min-height: 46px; padding-block: 6px; }
-.past + .debates { margin-top: -2px; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.places, .debates { min-height: 50px; padding: 6px 6px; gap: 6px; font-size: .9rem; white-space: nowrap; }
 
 .debates { background: var(--lilac); color: var(--ink); }

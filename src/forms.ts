@@ -293,7 +293,7 @@ export function dayPicker(create: (day: string) => Promise<void>): void {
 
 export function classicForm(category: Category, done: () => void, current?: Classic): void {
   const back = () => { setTimeout(done); }; // après la fermeture de cette fenêtre
-  sheet({
+  const dialog = sheet({
     title: current ? 'Modifier le classique' : 'Nouveau classique',
     body: `<label>Quoi ?<input name="name" maxlength="60" required autocomplete="off" placeholder="Ex : Chips" value="${esc(current?.name ?? '')}"></label>`,
     submit: current ? 'Enregistrer' : 'Ajouter',
@@ -306,4 +306,8 @@ export function classicForm(category: Category, done: () => void, current?: Clas
     },
     danger: current && { label: 'Supprimer', confirm: `Retirer « ${current.name} » ?`, run: async () => { forget(current); back(); } },
   });
+  // fermée sans rien faire (croix, clic à côté, retour du téléphone) : on revient aussi à la liste
+  dialog.querySelector('[data-close]')!.addEventListener('click', back);
+  dialog.addEventListener('click', (e) => { if (e.target === dialog) back(); });
+  dialog.addEventListener('cancel', back);
 }

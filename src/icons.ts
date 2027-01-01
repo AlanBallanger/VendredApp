@@ -1,11 +1,11 @@
 import {
   Archive, ArrowLeft, ArrowRight, Beer, Bell, CakeSlice, CalendarDays, CalendarPlus, Cat, Check, CircleQuestionMark, Clock, Crown, CupSoda,
-  Dog, Flame, Ghost, Hand, Heart, House, Info, MapPin, MessagesSquare, Minus, Moon, Music, Package, PartyPopper, Pencil, Pizza, Plus,
+  Dog, Flame, Ghost, Hand, Heart, House, Info, MapPin, Scale, Minus, Moon, Music, Package, PartyPopper, Pencil, Pizza, Plus,
   Popcorn, Rocket, Settings, Share2, Star, Sun, Trash2, Users, UtensilsCrossed, Volume2, VolumeX, LogOut, Weight, Wine, X, Zap, type IconNode,
 } from 'lucide';
 
 const icons = {
-  archive: Archive, debate: MessagesSquare, bell: Bell, settings: Settings, back: ArrowLeft, sound: Volume2, mute: VolumeX, out: LogOut, next: ArrowRight, beer: Beer, cake: CakeSlice, calendar: CalendarDays, add_date: CalendarPlus,
+  archive: Archive, debate: Scale, bell: Bell, settings: Settings, back: ArrowLeft, sound: Volume2, mute: VolumeX, out: LogOut, next: ArrowRight, beer: Beer, cake: CakeSlice, calendar: CalendarDays, add_date: CalendarPlus,
   cat: Cat, check: Check, maybe: CircleQuestionMark, clock: Clock, crown: Crown, soda: CupSoda, dog: Dog, flame: Flame,
   ghost: Ghost, hand: Hand, heart: Heart, house: House, info: Info, pin: MapPin, minus: Minus, moon: Moon, music: Music,
   box: Package, party: PartyPopper, edit: Pencil, pizza: Pizza, plus: Plus, popcorn: Popcorn, rocket: Rocket,

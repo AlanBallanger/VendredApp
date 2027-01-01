@@ -81,9 +81,9 @@ export function home(data: Data, me: Profile): string {
       <h2>${label(next)}</h2><span class="button primary">${icon('plus')}Créer la soirée</span></button>`}
     <button class="primary add" data-action="add">${icon('plus')}Ajouter une soirée</button>
     ${others.length ? `<h3>À venir</h3>${others.map((p) => row(data, p, true)).join('')}` : ''}
-    <a class="button ghost places" href="#/lieux">${icon('house')}Gérer les lieux</a>
-    <a class="past" href="#/archives">Voir les précédents</a>
-    <a class="button debates" href="#/debats">${icon('debate')}Débats en cours</a>`;
+    <a class="past${others.length ? ' tail' : ''}" href="#/archives">Voir les précédents${icon('next', 14)}</a>
+    <div class="pair"><a class="button places" href="#/lieux">${icon('house')}Gérer les lieux</a>
+    <a class="button debates" href="#/debats">${icon('debate')}Débats en cours</a></div>`;
 }
 
 export function debates(me: Profile): string {
