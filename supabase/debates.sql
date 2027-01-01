@@ -11,6 +11,16 @@ create table if not exists public.debates (
   created_at timestamptz not null default now()
 );
 
+-- couleur de chaque réponse, au choix (relancer le script suffit pour les ajouter)
+alter table public.debates add column if not exists color_a text not null default '#3fd69b';
+alter table public.debates add column if not exists color_b text not null default '#5fd4f0';
+alter table public.debates drop constraint if exists debates_color_a_check, drop constraint if exists debates_color_b_check;
+alter table public.debates alter column color_a set default '#3fd69b', alter column color_b set default '#5fd4f0';
+-- au cas où une version précédente avait enregistré des noms de couleurs
+update public.debates set color_a = case when color_a = 'sky' then '#5fd4f0' else '#3fd69b' end where color_a !~ '^#[0-9a-fA-F]{6}$';
+update public.debates set color_b = case when color_b = 'mint' then '#3fd69b' else '#5fd4f0' end where color_b !~ '^#[0-9a-fA-F]{6}$';
+alter table public.debates add constraint debates_color_a_check check (color_a ~ '^#[0-9a-fA-F]{6}$'), add constraint debates_color_b_check check (color_b ~ '^#[0-9a-fA-F]{6}$');
+
 -- une voix par personne et par débat, avec son argument
 create table if not exists public.debate_votes (
   debate_id uuid not null references public.debates (id) on delete cascade,

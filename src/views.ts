@@ -37,8 +37,8 @@ export function headcount(data: Data, partyId: string): number {
 const count = (n: number) => (n === 0 ? 'Personne pour le moment' : n === 1 ? '1 personne' : `${n} personnes`);
 
 // sur l'accueil et la page d'une soirée, le bouton du son se place juste avant le profil
-const top = (me: Profile, title: string, back: boolean, sound = false) => `<nav class="top${sound ? ' party' : ''}">
-  ${back ? `<a class="round" href="#/" aria-label="Accueil">${icon('back')}</a>` : ''}
+const top = (me: Profile, title: string, back: boolean | string, sound = false) => `<nav class="top${sound ? ' party' : ''}">
+  ${back ? `<a class="round" href="${back === true ? '#/' : back}" aria-label="Retour">${icon('back')}</a>` : ''}
   <h1>${esc(title)}</h1>
   ${sound ? `<button class="round" data-action="music" aria-label="Musique" aria-pressed="${!musicMuted()}">${musicGlyph()}</button>` : ''}
   <a href="#/profil" aria-label="Changer de profil">${avatar(me, sound ? 54 : 66)}</a>
@@ -86,8 +86,8 @@ export function home(data: Data, me: Profile): string {
     <a class="button debates" href="#/debats">${icon('debate')}Débats en cours</a></div>`;
 }
 
-export function debates(me: Profile, list: string): string {
-  return `${top(me, 'Débats', true)}${list}`;
+export function debates(me: Profile, body: string, one: boolean): string {
+  return `${top(me, one ? 'Débat' : 'Débats', one ? '#/debats' : true)}${body}`;
 }
 
 export function archives(data: Data, me: Profile): string {

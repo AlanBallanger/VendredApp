@@ -20,7 +20,7 @@ export type Item = {
 };
 export type Data = { profiles: Profile[]; places: Place[]; parties: Party[]; rsvps: Rsvp[]; items: Item[] };
 
-export type Debate = { id: string; question: string; side_a: string; side_b: string; profile_id: string | null; closed: boolean };
+export type Debate = { id: string; question: string; side_a: string; side_b: string; color_a: string; color_b: string; profile_id: string | null; closed: boolean };
 export type Vote = { debate_id: string; profile_id: string; side: 0 | 1; argument: string };
 export type Debates = { debates: Debate[]; votes: Vote[] };
 

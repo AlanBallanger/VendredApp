@@ -14,7 +14,7 @@ import { crunch, pizzaBack, taps } from './sfx';
 import { cheers } from './beers';
 import { closeSheet, esc, fail, toast } from './ui';
 import { announce, pushOn, togglePush } from './push';
-import { argueForm, debateForm, debateList, vote } from './debates';
+import { argueForm, debateForm, debateList, debatePage, vote } from './debates';
 import * as views from './views';
 
 const ME = 'vendredapp.me';
@@ -56,16 +56,21 @@ let debates = recall<Debates>(DEBATES);
 
 /** Les débats ont leur propre chargement : le reste de l'app n'en dépend pas. */
 function drawDebates(loaded: Data, user: NonNullable<ReturnType<typeof me>>): void {
-  const paint = (list: string) => { app.innerHTML = views.debates(user, list); };
-  const known = debates && debateList(debates, loaded, user.id);
+  const [, id] = route();
+  const here = () => route()[0] === 'debats' && route()[1] === id;
+  const paint = (body: string) => { app.innerHTML = views.debates(user, body, !!id); };
+  const build = (all: Debates) => (id ? debatePage(all, loaded, user.id, id) : debateList(all, loaded, user.id));
+  const known = debates && build(debates);
   paint(known ?? '');
   db.debates().then((fresh) => {
     debates = fresh;
     store(DEBATES, fresh);
-    const list = debateList(fresh, loaded, user.id);
-    if (route()[0] === 'debats' && list !== known) paint(list);
+    if (!here()) return;
+    const body = build(fresh);
+    if (body === undefined) location.replace('#/debats'); // débat supprimé
+    else if (body !== known) paint(body);
   }).catch((error) => {
-    if (route()[0] !== 'debats') return;
+    if (!here()) return;
     // tables pas encore créées : on le dit clairement au lieu d'une page vide
     if (/debate/.test(String(error.message))) paint('<p class="empty">Les débats ne sont pas encore activés.</p>');
     else fail(error);
