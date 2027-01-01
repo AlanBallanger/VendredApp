@@ -152,12 +152,21 @@ function poll(data: Data, me: Profile, party: Party): string {
   const days = (data.dates ?? []).filter((d) => d.party_id === party.id);
   if (!days.length) return '<p class="hint">Propose des dates avec « Modifier ».</p>';
   return `<ul class="poll">${days.map(({ day }) => {
-    const who = (data.dateVotes ?? []).filter((v) => v.party_id === party.id && v.day === day);
-    const mine = who.some((v) => v.profile_id === me.id);
+    const votes = (data.dateVotes ?? []).filter((v) => v.party_id === party.id && v.day === day);
+    const mine = votes.find((v) => v.profile_id === me.id);
+    const answer = (yes: boolean, text: string, glyph: IconName) => {
+      const on = !!mine && (mine.yes !== false) === yes;
+      return `<button class="${yes ? 'yes' : 'no'}${on ? ' on' : ''}" data-action="vote-date" data-day="${day}" data-yes="${yes ? 1 : 0}" aria-pressed="${on}">${icon(glyph, 16)}${text}</button>`;
+    };
+    const who = (yes: boolean, text: string, glyph: IconName) => {
+      const faces = votes.filter((v) => (v.yes !== false) === yes).flatMap((v) => byId(data, v.profile_id) ?? []);
+      return faces.length ? `<span class="voters ${yes ? 'yes' : 'no'}" aria-label="${text}">${icon(glyph, 16)}${faces.map((p) => avatar(p, 30)).join('')}</span>` : '';
+    };
     return `<li><strong>${label(day)}</strong>
-      <span class="voters">${who.map((v) => { const p = byId(data, v.profile_id); return p ? avatar(p, 30) : ''; }).join('')}</span>
-      <button class="yes${mine ? ' on' : ''}" data-action="vote-date" data-day="${day}" aria-pressed="${mine}">${icon('check', 16)}Je peux</button>
-      <button data-action="pick-date" data-day="${day}">Choisir</button></li>`;
+      ${who(true, 'Peuvent venir', 'check')}${who(false, 'Ne peuvent pas', 'close')}
+      ${answer(true, 'Je peux', 'check')}
+      ${answer(false, 'Je peux pas', 'close')}
+      <button class="pick" data-action="pick-date" data-day="${day}">${icon('calendar', 16)}Choisir ce jour</button></li>`;
   }).join('')}</ul>`;
 }
 

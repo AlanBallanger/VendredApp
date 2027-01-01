@@ -238,7 +238,8 @@ async function act(button: HTMLElement): Promise<void> {
     case 'share': return share();
     case 'vote-date': {
       const row = { party_id: current!.id, day: day!, profile_id: user!.id };
-      await db.voteDate(row, button.getAttribute('aria-pressed') !== 'true');
+      // retaper sa réponse la retire
+      await db.voteDate(row, button.getAttribute('aria-pressed') === 'true' ? null : button.dataset.yes === '1').catch(needDates);
       return refresh();
     }
     case 'pick-date':

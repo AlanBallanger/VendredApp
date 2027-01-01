@@ -19,6 +19,9 @@ create table if not exists public.date_votes (
   foreign key (party_id, day) references public.party_dates (party_id, day) on delete cascade
 );
 
+-- « je peux » ou « je peux pas »
+alter table public.date_votes add column if not exists yes boolean not null default true;
+
 do $$
 declare
   t text;

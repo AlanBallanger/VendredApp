@@ -90,6 +90,7 @@ function wireWhere(dialog: HTMLDialogElement): void {
 
 /** Les colonnes et tables des dates n'existent qu'une fois dates.sql lancé. */
 export function needDates(error: Error): never {
+  if (/'yes' column/.test(error.message)) throw new Error('Relance dates.sql dans Supabase');
   throw /party_dates|null value in column "day"/.test(error.message) ? new Error('Lance d’abord dates.sql dans Supabase') : error;
 }
 

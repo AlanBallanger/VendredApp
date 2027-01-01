@@ -19,7 +19,7 @@ export type Item = {
   price_min: number | null; price_max: number | null; profile_id: string | null; note: string;
 };
 export type DateOption = { party_id: string; day: string };
-export type DateVote = DateOption & { profile_id: string };
+export type DateVote = DateOption & { profile_id: string; yes?: boolean };
 export type Data = { profiles: Profile[]; places: Place[]; parties: Party[]; rsvps: Rsvp[]; items: Item[]; dates?: DateOption[]; dateVotes?: DateVote[] };
 
 export type Debate = { id: string; question: string; side_a: string; side_b: string; color_a: string; color_b: string; profile_id: string | null; closed: boolean };
@@ -76,9 +76,10 @@ export async function proposeDates(party: string, add: string[], drop: string[])
   if (drop.length) unwrap(await client.from('party_dates').delete().eq('party_id', party).in('day', drop));
 }
 
-export async function voteDate(row: DateVote, yes: boolean): Promise<void> {
+/** `yes` à null : la réponse est retirée. */
+export async function voteDate(row: DateVote, yes: boolean | null): Promise<void> {
   const votes = client.from('date_votes');
-  unwrap(yes ? await votes.upsert(row) : await votes.delete().match(row));
+  unwrap(yes === null ? await votes.delete().match(row) : await votes.upsert({ ...row, yes }));
 }
 
 export async function debates(): Promise<Debates> {
