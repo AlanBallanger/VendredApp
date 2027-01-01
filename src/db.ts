@@ -7,7 +7,7 @@ const client = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.V
 export type Profile = { id: string; name: string; icon: string; color: string };
 export type Place = { id: string; name: string; address: string; notes: string; owner_id: string | null };
 export type Party = {
-  id: string; day: string; starts_at: string | null; place_id: string | null; place_text: string;
+  id: string; day: string | null; starts_at: string | null; place_id: string | null; place_text: string;
   host_id: string | null; note: string; cancelled: boolean; title: string;
 };
 export type Status = 'yes' | 'maybe' | 'no';
@@ -18,7 +18,9 @@ export type Item = {
   id: string; party_id: string; category: Category; name: string; qty: string | null; unit: Unit | null;
   price_min: number | null; price_max: number | null; profile_id: string | null; note: string;
 };
-export type Data = { profiles: Profile[]; places: Place[]; parties: Party[]; rsvps: Rsvp[]; items: Item[] };
+export type DateOption = { party_id: string; day: string };
+export type DateVote = DateOption & { profile_id: string };
+export type Data = { profiles: Profile[]; places: Place[]; parties: Party[]; rsvps: Rsvp[]; items: Item[]; dates?: DateOption[]; dateVotes?: DateVote[] };
 
 export type Debate = { id: string; question: string; side_a: string; side_b: string; color_a: string; color_b: string; profile_id: string | null; closed: boolean };
 export type Vote = { debate_id: string; profile_id: string; side: 0 | 1; argument: string };
@@ -37,12 +39,18 @@ export async function load(today: string, openId: string | undefined): Promise<D
     client.from('places').select().order('name').then(unwrap),
     client.from('parties').select().order('day').order('created_at').then(unwrap),
   ]) as [Profile[], Place[], Party[]];
-  const ids = parties.filter((p) => p.day >= today || p.id === openId).map((p) => p.id);
+  const ids = parties.filter((p) => !p.day || p.day >= today || p.id === openId).map((p) => p.id);
   const [rsvps, items] = await Promise.all([
     client.from('rsvps').select().in('party_id', ids).then(unwrap),
     client.from('items').select().in('party_id', ids).order('created_at').then(unwrap),
   ]) as [Rsvp[], Item[]];
-  return { profiles, places, parties, rsvps, items };
+  // dates proposées : chargées à part, l'app marche aussi tant que dates.sql n'est pas lancé
+  const optional = async <T>(table: string) => {
+    const { data, error } = await client.from(table).select().in('party_id', ids).order('day');
+    return (error ? [] : data) as T[];
+  };
+  const [dates, dateVotes] = await Promise.all([optional<DateOption>('party_dates'), optional<DateVote>('date_votes')]);
+  return { profiles, places, parties, rsvps, items, dates, dateVotes };
 }
 
 type Table = 'profiles' | 'places' | 'parties' | 'items' | 'debates';
@@ -61,6 +69,16 @@ export async function remove(table: Table, id: string): Promise<void> {
 
 export async function answer(row: Rsvp): Promise<void> {
   unwrap(await client.from('rsvps').upsert(row));
+}
+
+export async function proposeDates(party: string, add: string[], drop: string[]): Promise<void> {
+  if (add.length) unwrap(await client.from('party_dates').upsert(add.map((day) => ({ party_id: party, day }))));
+  if (drop.length) unwrap(await client.from('party_dates').delete().eq('party_id', party).in('day', drop));
+}
+
+export async function voteDate(row: DateVote, yes: boolean): Promise<void> {
+  const votes = client.from('date_votes');
+  unwrap(yes ? await votes.upsert(row) : await votes.delete().match(row));
 }
 
 export async function debates(): Promise<Debates> {

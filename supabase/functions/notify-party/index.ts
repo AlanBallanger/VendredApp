@@ -61,13 +61,13 @@ Deno.serve(async (req) => {
       const { data: coming } = await db.from('rsvps').select('profile_id').eq('party_id', party_id).eq('status', 'yes');
       const guests = new Set((coming ?? []).map((r) => r.profile_id));
       const list = (await subscribers()).filter((s) => s.photos && s.profile_id && s.profile_id !== photos_by && guests.has(s.profile_id) && s.endpoint !== from);
-      return send(list, pair, { title: 'Nouvelles photos !', body: `${author?.name ?? 'Quelqu’un'} a ajouté des photos à la soirée du ${dayName(party.day)}.`, url: `./#/s/${party.id}/photos` });
+      return send(list, pair, { title: 'Nouvelles photos !', body: `${author?.name ?? 'Quelqu’un'} a ajouté des photos à ${party.day ? `la soirée du ${dayName(party.day)}` : 'une soirée'}.`, url: `./#/s/${party.id}/photos` });
     }
 
     // seulement une soirée créée il y a moins de 5 minutes, et annoncée une seule fois
     if (Date.parse(party.created_at) < Date.parse(ago(5)) || (await db.from('push_sent').insert({ party_id })).error) return reply({ sent: 0 });
     const list = (await subscribers()).filter((s) => s.parties && s.endpoint !== from);
-    return send(list, pair, { title: 'Nouvelle soirée !', body: `Rendez-vous ${dayName(party.day)}. Tu viens ?`, url: `./#/s/${party.id}` });
+    return send(list, pair, { title: 'Nouvelle soirée !', body: party.day ? `Rendez-vous ${dayName(party.day)}. Tu viens ?` : 'Le jour reste à décider : donne tes disponibilités.', url: `./#/s/${party.id}` });
   } catch (error) {
     return reply({ error: String((error as Error).message ?? error) }, 500);
   }

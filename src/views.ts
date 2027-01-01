@@ -49,11 +49,12 @@ const heading = (party: Party) => party.title || label(party.day);
 function row(data: Data, party: Party, soon = false): string {
   return `<a class="card row${soon ? ' soon' : ''}${party.cancelled ? ' off' : ''}" href="#/s/${party.id}">
     <span><strong>${esc(heading(party))}</strong><small>${party.cancelled ? 'Annulée' : `${party.title ? `${label(party.day)}, ` : ''}${placeHtml(data, party)}`}</small></span>
-    ${party.cancelled || party.day < today() ? '' : `<span class="badge guests">${robot({ eyes: EYES[0]!, wears: [] }, '#5fd4f0', 30)}${headcount(data, party.id)}</span>`}
+    ${party.cancelled || (party.day && party.day < today()) ? '' : `<span class="badge guests">${robot({ eyes: EYES[0]!, wears: [] }, '#5fd4f0', 30)}${headcount(data, party.id)}</span>`}
   </a>`;
 }
 
-function countdown(day: string): string {
+function countdown(day: string | null): string {
+  if (!day) return '';
   const days = Math.round((parse(day).getTime() - parse(today()).getTime()) / 86_400_000);
   const text = days === 0 ? 'Ce soir !' : days === 1 ? 'Demain' : `Dans ${days} jours`;
   return `<span class="countdown${days === 0 ? ' tonight' : ''}">${icon('clock', 16)}${text}</span>`;
@@ -74,7 +75,7 @@ function hero(data: Data, party: Party): string {
 
 export function home(data: Data, me: Profile): string {
   const next = fridays(1)[0]!;
-  const upcoming = data.parties.filter((p) => p.day >= today()).sort((a, b) => a.day.localeCompare(b.day) || (a.starts_at ?? '').localeCompare(b.starts_at ?? ''));
+  const upcoming = data.parties.filter((p) => !p.day || p.day >= today()).sort((a, b) => (a.day ?? '9999').localeCompare(b.day ?? '9999') || (a.starts_at ?? '').localeCompare(b.starts_at ?? ''));
   const featured = upcoming.find((p) => !p.cancelled) ?? upcoming[0];
   const others = upcoming.filter((p) => p.id !== featured?.id);
   return `${top(me, 'VendredApp', false, true)}
@@ -92,7 +93,7 @@ export function debates(me: Profile, body: string, one: boolean): string {
 }
 
 export function archives(data: Data, me: Profile): string {
-  const past = data.parties.filter((p) => p.day < today()).reverse();
+  const past = data.parties.filter((p) => p.day && p.day < today()).reverse();
   return `${top(me, 'Soirées précédentes', true)}${past.map((p) => row(data, p)).join('') || '<p class="empty">Aucune soirée passée.</p>'}`;
 }
 
@@ -146,6 +147,20 @@ const SHARDS = ([
 ] as const).map(([x, y, r, d, fill]) => `<path d="${d}" fill="${fill}" style="--dx:${x}px;--dy:${y}px;--r:${r}deg"/>`).join('');
 const BEERS = `<svg class="beers" viewBox="0 0 200 160" width="170" height="136"><rect class="hit" x="12" y="14" width="188" height="146" fill="transparent"/><g class="mug-l">${mug(0, -10)}</g><g class="mug-r">${mug(70, 8)}</g><g class="foam" fill="#fff" stroke="#170f33" stroke-width="3">${FOAM}</g><g class="shards" transform="translate(96 74)" stroke="#170f33" stroke-width="4" stroke-linejoin="round">${SHARDS}</g></svg>`;
 
+/** Tant que le jour n'est pas choisi : chacun coche les dates qui lui vont, puis on en garde une. */
+function poll(data: Data, me: Profile, party: Party): string {
+  const days = (data.dates ?? []).filter((d) => d.party_id === party.id);
+  if (!days.length) return '<p class="hint">Propose des dates avec « Modifier ».</p>';
+  return `<ul class="poll">${days.map(({ day }) => {
+    const who = (data.dateVotes ?? []).filter((v) => v.party_id === party.id && v.day === day);
+    const mine = who.some((v) => v.profile_id === me.id);
+    return `<li><strong>${label(day)}</strong>
+      <span class="voters">${who.map((v) => { const p = byId(data, v.profile_id); return p ? avatar(p, 30) : ''; }).join('')}</span>
+      <button class="yes${mine ? ' on' : ''}" data-action="vote-date" data-day="${day}" aria-pressed="${mine}">${icon('check', 16)}Je peux</button>
+      <button data-action="pick-date" data-day="${day}">Choisir</button></li>`;
+  }).join('')}</ul>`;
+}
+
 export function party(data: Data, me: Profile, current: Party, tab: Tab, editing: boolean, shots = ''): string {
   const place = data.places.find((p) => p.id === current.place_id);
   const answers = data.rsvps.filter((r) => r.party_id === current.id);
@@ -164,7 +179,7 @@ export function party(data: Data, me: Profile, current: Party, tab: Tab, editing
         <header><h2>${placeHtml(data, current)}</h2></header>
         <hr class="tear">
         <ul class="facts">
-          ${fact('calendar', 'Date', label(current.day), '')}
+          ${fact('calendar', 'Date', current.day ? label(current.day) : '', 'Jour à décider')}
           ${fact('pin', 'Adresse', place?.address
             ? `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place.address)}" target="_blank" rel="noopener">${esc(place.address)}</a>`
             : '', 'Pas d\'adresse')}
@@ -172,6 +187,7 @@ export function party(data: Data, me: Profile, current: Party, tab: Tab, editing
           ${place?.notes ? fact('info', 'Infos du lieu', esc(place.notes), '') : ''}
           ${current.note ? fact('edit', 'Note', `<span class="note">${esc(current.note)}</span>`, '') : ''}
         </ul>
+        ${current.day ? '' : poll(data, me, current)}
         <div class="tools">
           <button data-action="edit-party">${icon('edit', 15)}Modifier</button>
           <button data-action="share">${icon('share', 15)}Partager</button>

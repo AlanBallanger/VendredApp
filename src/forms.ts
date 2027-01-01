@@ -88,29 +88,61 @@ function wireWhere(dialog: HTMLDialogElement): void {
   select.addEventListener('change', toggle);
 }
 
+/** Les colonnes et tables des dates n'existent qu'une fois dates.sql lancé. */
+export function needDates(error: Error): never {
+  throw /party_dates|null value in column "day"/.test(error.message) ? new Error('Lance d’abord dates.sql dans Supabase') : error;
+}
+
 export function partyForm(data: Data, current: Party, done: () => Promise<void>): void {
+  const before = (data.dates ?? []).filter((d) => d.party_id === current.id).map((d) => d.day);
+  const days = new Set(before);
   const dialog = sheet({
     title: 'Modifier la soirée',
     body: `<label>Titre<input name="title" maxlength="60" autocomplete="off" placeholder="Ex : Soirée raclette" value="${esc(current.title)}"></label>
       ${whereFields(data, current)}
-      <div class="whenrow"><label>Date<input type="date" name="day" required value="${current.day}"></label>
+      <div class="whenrow"><label>Date<input type="date" name="day" value="${current.day ?? ''}"></label>
       <label>Heure<input type="time" name="starts_at" value="${current.starts_at?.slice(0, 5) ?? ''}"></label></div>
+      <div class="proposals"${current.day ? ' hidden' : ''}><strong>Dates proposées</strong>
+        <ul></ul>
+        <label>Proposer une date<input type="date" data-propose min="${today()}"></label></div>
       <label>Note<textarea name="note" maxlength="300">${esc(current.note)}</textarea></label>`,
     extra: `<button type="button" data-cancel>${icon(current.cancelled ? 'check' : 'close')}${current.cancelled ? 'Rétablir la soirée' : 'Annuler la soirée'}</button>`,
     submit: 'Enregistrer',
     save: async (form) => {
+      const day = optional(form, 'day');
+      if (!day) await db.proposeDates(current.id, [...days].filter((d) => !before.includes(d)), before.filter((d) => !days.has(d))).catch(needDates);
       await db.update('parties', current.id, {
         title: text(form, 'title'),
-        day: text(form, 'day'),
+        day,
         starts_at: optional(form, 'starts_at'),
         ...resolveWhere(form),
         note: text(form, 'note'),
-      });
+      }).catch(needDates);
       await done();
     },
     danger: { label: 'Supprimer la soirée', confirm: 'Supprimer définitivement cette soirée et son menu ?', run: async () => { await db.photos(current.id).then(db.removePhotos).catch(() => { /* photos pas encore activées */ }); await db.remove('parties', current.id); dispatchEvent(new CustomEvent('removed', { detail: current.id })); location.hash = '#/'; } },
   });
   wireWhere(dialog);
+  const box = dialog.querySelector<HTMLElement>('.proposals')!;
+  const chips = () => {
+    box.querySelector('ul')!.innerHTML = [...days].sort().map((day) => `<li>${label(day)}<button type="button" data-drop-day="${day}" aria-label="Retirer ${label(day)}">${icon('close', 14)}</button></li>`).join('');
+  };
+  chips();
+  box.addEventListener('change', (e) => {
+    const input = e.target as HTMLInputElement;
+    if (!input.matches('[data-propose]') || !input.value) return;
+    days.add(input.value);
+    input.value = '';
+    chips();
+  });
+  box.addEventListener('click', (e) => {
+    const drop = (e.target as Element).closest<HTMLElement>('[data-drop-day]');
+    if (!drop) return;
+    days.delete(drop.dataset.dropDay!);
+    chips();
+  });
+  const day = dialog.querySelector<HTMLInputElement>('[name=day]')!;
+  day.addEventListener('input', () => { box.hidden = !!day.value; });
   dialog.querySelector('[data-cancel]')!.addEventListener('click', () => {
     db.update('parties', current.id, { cancelled: !current.cancelled }).then(() => { dialog.remove(); return done(); }).catch(fail);
   });
@@ -266,13 +298,14 @@ export function itemForm(data: Data, partyId: string, start: Partial<Item>, done
   dialog.querySelectorAll<HTMLInputElement>('[name=unit]').forEach((r) => { r.dataset.was = r.checked ? '1' : ''; });
 }
 
-export function addSheet(data: Data, next: string, create: (day: string) => Promise<void>): void {
+export function addSheet(data: Data, next: string, create: (day: string | null) => Promise<void>): void {
   const taken = data.parties.some((p) => p.day === next && !p.cancelled);
   const dialog = sheet({
     title: 'Ajouter une soirée',
     body: `<div class="list">
       <button type="button" data-next${taken ? ' disabled' : ''}>${icon('calendar', 20)}Vendredi prochain<small>${taken ? 'déjà créée' : label(next)}</small></button>
-      <button type="button" data-other>${icon('add_date', 20)}Autre jour</button>
+      <div class="halves"><button type="button" data-other>${icon('add_date', 20)}Autre jour</button>
+      <button type="button" data-later>${icon('maybe', 20)}Jour à décider</button></div>
     </div>`,
   });
   dialog.querySelector<HTMLButtonElement>('[data-next]')!.addEventListener('click', (e) => {
@@ -280,6 +313,11 @@ export function addSheet(data: Data, next: string, create: (day: string) => Prom
     create(next).then(() => dialog.remove()).catch(fail);
   });
   dialog.querySelector('[data-other]')!.addEventListener('click', () => dayPicker(create));
+  dialog.querySelector<HTMLButtonElement>('[data-later]')!.addEventListener('click', (e) => {
+    const button = e.currentTarget as HTMLButtonElement;
+    button.disabled = true;
+    create(null).then(() => dialog.remove()).catch((error) => { button.disabled = false; fail(error); });
+  });
 }
 
 export function dayPicker(create: (day: string) => Promise<void>): void {

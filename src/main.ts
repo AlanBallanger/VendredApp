@@ -5,7 +5,7 @@ import * as db from './db';
 import type { Category, Data, Debates, Photo, Status } from './db';
 import { fridays, label, today } from './dates';
 import { badgesSheet, fillBadges } from './badges';
-import { addSheet, classicsForm, itemForm, partyForm, placeForm, profileForm } from './forms';
+import { addSheet, classicsForm, itemForm, partyForm, placeForm, profileForm, needDates } from './forms';
 import { chaos } from './chaos';
 import { eggs } from './eggs';
 import { confetti, intro } from './intro';
@@ -13,7 +13,7 @@ import { music, musicMuted, toggleMusic } from './music';
 import { mariachis } from './mariachi';
 import { crunch, pizzaBack, taps } from './sfx';
 import { cheers } from './beers';
-import { closeSheet, esc, fail, toast } from './ui';
+import { ask, closeSheet, esc, fail, toast } from './ui';
 import { announce, followProfile, pushOn, togglePush, type Kind } from './push';
 import { gallery, pickPhotos, viewer } from './photos';
 import { argueForm, debateForm, debateList, debatePage, vote } from './debates';
@@ -40,7 +40,7 @@ const openParty = () => { const [page, id] = route(); return page === 's' ? data
 function preview(): string | undefined {
   const [page] = route();
   // une soirée inconnue ou passée : ses réponses et son menu ne sont pas en mémoire
-  if (!data || !me() || (page === 's' && !((openParty()?.day ?? '') >= today()))) return;
+  if (!data || !me() || (page === 's' && (!openParty() || !!(openParty()!.day && openParty()!.day! < today())))) return;
   draw(data);
   return JSON.stringify(data);
 }
@@ -164,8 +164,8 @@ function bounce(loaded: Data, partyId: string): void {
 /** Après un envoi ou une suppression. */
 const reloadPhotos = (party: string) => () => loadPhotos(party);
 
-async function create(day: string): Promise<void> {
-  const id = await db.insert('parties', { day, starts_at: '19:30' });
+async function create(day: string | null): Promise<void> {
+  const id = await db.insert('parties', { day, starts_at: '19:30' }).catch(needDates);
   void announce(id);
   location.hash = `#/s/${id}`;
 }
@@ -175,7 +175,7 @@ async function share(): Promise<void> {
   const current = openParty()!;
   const open = loaded.items.filter((i) => i.party_id === current.id && !i.profile_id).map((i) => i.name);
   const summary = [
-    `${current.title || 'Soirée'} le ${label(current.day).toLowerCase()} : ${views.placeName(loaded, current)}`,
+    `${current.title || 'Soirée'} ${current.day ? `le ${label(current.day).toLowerCase()}` : '(jour à décider)'} : ${views.placeName(loaded, current)}`,
     current.cancelled ? 'Soirée annulée' : `Personnes présentes : ${views.headcount(loaded, current.id)}`,
     open.length ? `Il manque : ${open.join(', ')}` : '',
   ].filter(Boolean).join('\n');
@@ -236,6 +236,15 @@ async function act(button: HTMLElement): Promise<void> {
     case 'edit-place': return placeForm(loaded.places.find((p) => p.id === id), refresh);
     case 'edit-party': return partyForm(loaded, current!, refresh);
     case 'share': return share();
+    case 'vote-date': {
+      const row = { party_id: current!.id, day: day!, profile_id: user!.id };
+      await db.voteDate(row, button.getAttribute('aria-pressed') !== 'true');
+      return refresh();
+    }
+    case 'pick-date':
+      if (!(await ask(`Fixer la soirée au ${label(day!).toLowerCase()} ?`, 'Choisir ce jour', 'check'))) return;
+      await db.update('parties', current!.id, { day });
+      return refresh();
     case 'reanswer': editing = true; draw(loaded); return;
     case 'answer': {
       editing = false;

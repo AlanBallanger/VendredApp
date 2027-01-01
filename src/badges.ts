@@ -61,7 +61,7 @@ function streak(days: string[]): number {
 
 function earned(history: History, parties: Party[]) {
   // une soirée ne compte qu'une fois arrivée, et pas si elle est annulée
-  const days = parties.filter((p) => history.yes.includes(p.id) && !p.cancelled && p.day <= today()).map((p) => p.day);
+  const days = parties.filter((p) => history.yes.includes(p.id) && !p.cancelled && p.day && p.day <= today()).map((p) => p.day!);
   const cats = { apero: 0, boissons: 0, plats: 0, desserts: 0, autre: 0, ...history.cats };
   const counts: Counts = { soirees: days.length, streak: streak(days), cats, total: Object.values(cats).reduce((a, b) => a + b, 0) };
   return FAMILIES.map((f) => {

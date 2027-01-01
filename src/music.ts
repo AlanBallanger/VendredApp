@@ -5,6 +5,13 @@ const LENGTH = 120.0;
 
 export const musicMuted = () => localStorage.getItem(MUTED) === '1';
 let apply = () => {};
+let hushed = 0; // la boule disco a son propre air : le fond se tait jusqu'à la fin
+
+export function hushMusic(ms: number): void {
+  clearTimeout(hushed);
+  hushed = window.setTimeout(() => { hushed = 0; apply(); }, ms);
+  apply();
+}
 
 export function toggleMusic(): void {
   localStorage.setItem(MUTED, musicMuted() ? '0' : '1');
@@ -27,11 +34,12 @@ export function music(): void {
     volume.gain.value = 0.35;
     source.connect(volume).connect(context.destination);
     source.start();
+    if (hushed) await context.suspend();
   }
 
-  const play = () => { if (!musicMuted() && !document.hidden) start().catch(() => {}); };
+  const play = () => { if (!musicMuted() && !hushed && !document.hidden) start().catch(() => {}); };
 
-  apply = () => { if (musicMuted()) context?.suspend(); else play(); };
+  apply = () => { if (musicMuted() || hushed) context?.suspend(); else play(); };
   addEventListener('click', (e) => {
     const target = e.target as HTMLElement;
     // pendant l'écran d'arrivée, seul son bouton lance la musique : les bruitages gardent la place

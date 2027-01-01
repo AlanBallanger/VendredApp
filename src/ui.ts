@@ -88,10 +88,10 @@ function pretty(select: HTMLSelectElement, face?: (value: string, text: string) 
 export const closeSheet = () => document.querySelectorAll('dialog').forEach((d) => d.remove());
 
 /** Confirmation dans le style de l'app, à la place de la boîte du navigateur. Fermer sans choisir = non. */
-export function ask(message: string, yes: string): Promise<boolean> {
+export function ask(message: string, yes: string, glyph: 'trash' | 'check' = 'trash'): Promise<boolean> {
   const box = document.createElement('dialog');
   box.className = 'ask';
-  box.innerHTML = `<p>${esc(message)}</p><div><button type="button" data-no>Annuler</button><button type="button" class="danger">${icon('trash')}${esc(yes)}</button></div>`;
+  box.innerHTML = `<p>${esc(message)}</p><div><button type="button" data-no>Annuler</button><button type="button" class="danger">${icon(glyph)}${esc(yes)}</button></div>`;
   document.body.append(box);
   return new Promise((resolve) => {
     const done = (answer: boolean) => { box.remove(); resolve(answer); };

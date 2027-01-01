@@ -622,3 +622,20 @@ dialog.viewer[open] { display: flex; }
 .zzz span:nth-child(3) { animation-delay: .4s; font-size: 1.4rem; }
 @keyframes zed { 0% { opacity: 0; translate: 0 6px; } 50% { opacity: 1; } 100% { opacity: 0; translate: 4px -14px; } }
 .cork { position: fixed; left: 0; top: 0; z-index: 70; width: 22px; height: 28px; border: var(--line); border-radius: 7px 7px 4px 4px; background: radial-gradient(circle at 30% 40%, #a8713a 2px, transparent 3px), radial-gradient(circle at 70% 70%, #a8713a 2px, transparent 3px), #d9a15b; pointer-events: none; }
+
+/* jour à décider */
+.list .halves { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.list .halves button { justify-content: center; min-width: 0; padding-inline: 8px; }
+.proposals { display: flex; flex-direction: column; gap: 10px; }
+.proposals[hidden] { display: none; }
+.proposals ul { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.proposals li { display: flex; align-items: center; gap: 6px; padding: 2px 4px 2px 12px; border: 2px solid var(--ink); border-radius: 99px; background: var(--paper); font-weight: 700; }
+.proposals li button { min-height: 30px; width: 30px; padding: 0; border-radius: 50%; box-shadow: none; }
+.poll { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.poll li { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: center; padding: 10px; border: var(--line); border-radius: 14px; background: var(--paper); }
+.poll strong, .poll .voters { grid-column: 1 / -1; }
+.poll .voters { display: flex; flex-wrap: wrap; gap: 2px; }
+.poll .voters:empty { display: none; }
+.poll button { min-height: 42px; padding: 6px; box-shadow: none; }
+.poll button.on { background: var(--mint); }
+.ticket .hint { margin: 0; font-weight: 700; }

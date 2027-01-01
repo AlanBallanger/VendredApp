@@ -16,7 +16,8 @@ export function fridays(count: number): string[] {
 
 const long = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
 
-export function label(day: string): string {
+export function label(day: string | null): string {
+  if (!day) return 'Jour à décider';
   const text = long.format(parse(day));
   const full = parse(day).getFullYear() === new Date().getFullYear() ? text : `${text} ${parse(day).getFullYear()}`;
   return full.charAt(0).toUpperCase() + full.slice(1);

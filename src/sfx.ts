@@ -216,7 +216,7 @@ function play(run: () => void): void {
 }
 
 export const disco = () => play(() => {
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < 28; i++) {
     const at = i * 0.125;
     if (i % 4 === 0) tone(at, 150, 45, 0.18, 0.3);
     if (i % 4 === 2) noise(at, 0.06, 0.12, 8000, 6000);
@@ -225,10 +225,37 @@ export const disco = () => play(() => {
   }
 });
 
+/** Un ressort : la note descend en tremblotant, de moins en moins. */
+function boing(at: number, freq: number, length: number, volume: number): void {
+  const c = context!;
+  const start = c.currentTime + at, end = start + length;
+  const source = c.createOscillator(), wobble = c.createOscillator();
+  const depth = c.createGain(), gain = c.createGain();
+  source.type = 'triangle';
+  source.frequency.setValueAtTime(freq, start);
+  source.frequency.exponentialRampToValueAtTime(freq / 2.5, end);
+  wobble.frequency.setValueAtTime(18, start);
+  wobble.frequency.linearRampToValueAtTime(9, end);
+  depth.gain.setValueAtTime(freq * 0.45, start);
+  depth.gain.exponentialRampToValueAtTime(1, end);
+  wobble.connect(depth).connect(source.frequency);
+  gain.gain.setValueAtTime(volume, start);
+  gain.gain.exponentialRampToValueAtTime(0.001, end);
+  source.connect(gain).connect(c.destination);
+  for (const node of [source, wobble]) { node.start(start); node.stop(end); }
+}
+
+// façon dessin animé : la flûte à coulisse qui monte en trois fois, le coup de klaxon, le ressort, puis tout retombe
 export const sneeze = () => play(() => {
-  tone(0, 260, 480, 0.45, 0.14, 'sawtooth');
-  noise(0.55, 0.3, 0.4, 4000, 900);
-  tone(0.55, 620, 180, 0.22, 0.2, 'square');
+  tone(0, 330, 520, 0.12, 0.2);
+  tone(0.17, 420, 700, 0.13, 0.24);
+  tone(0.34, 520, 1500, 0.2, 0.28);
+  noise(0.55, 0.28, 0.7, 6000, 500);
+  tone(0.55, 392, 196, 0.26, 0.16, 'sawtooth');
+  tone(0.55, 415, 208, 0.26, 0.16, 'square');
+  tone(0.55, 140, 40, 0.3, 0.45);
+  boing(0.72, 520, 0.9, 0.3);
+  [1568, 1175, 880].forEach((f, i) => tone(2.05 + i * 0.09, f, f * 1.5, 0.07, 0.14)); // les accessoires se reposent
 });
 
 export const splat = () => play(() => {

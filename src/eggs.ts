@@ -1,5 +1,6 @@
 // Cinq surprises cachées : boule disco, éternuement, pizza volante, dodo et pluie de bouchons.
 import type { Profile } from './db';
+import { hushMusic } from './music';
 import { ACCESSORIES, parseRobot, robot } from './robot';
 import { cork, disco, pizzaBack, snore, sneeze, splat, startle } from './sfx';
 
@@ -36,7 +37,7 @@ function longPress(selector: string, run: (el: Element) => void): void {
   addEventListener('contextmenu', (e) => { if ((e.target as Element).closest?.(selector)) e.preventDefault(); });
 }
 
-// 1. sept tapes sur « VendredApp » : la boule descend
+// 1. quatre tapes sur « VendredApp » : la boule descend
 function discoBall(): void {
   let taps = 0, last = 0;
   addEventListener('click', (e) => {
@@ -44,13 +45,14 @@ function discoBall(): void {
     if (!title || title.textContent !== 'VendredApp') return;
     taps = e.timeStamp - last < 900 ? taps + 1 : 1;
     last = e.timeStamp;
-    if (taps < 7 || document.querySelector('.disco')) return;
+    if (taps < 4 || document.querySelector('.disco')) return;
     taps = 0;
     const tiles = Array.from({ length: 48 }, (_, i) => `<i style="--d:${(i % 7) * -0.17}s"></i>`).join('');
     const spots = Array.from({ length: 16 }, () => `<b style="left:${rand(0, 94)}%;top:${rand(8, 92)}%;--c:${['#ff3d6e', '#ffcf24', '#3fd69b', '#5fd4f0', '#a78bfa'][Math.floor(rand(0, 5))]};--d:${rand(-1, 0)}s"></b>`).join('');
     const club = add(`disco${calm() ? ' still' : ''}`, `<div class="rays"></div>${spots}<div class="mirror"><span>${tiles}</span></div>`);
     disco();
-    setTimeout(() => { club.classList.add('out'); setTimeout(() => club.remove(), 600); }, 5000);
+    hushMusic(3600);
+    setTimeout(() => { club.classList.add('out'); setTimeout(() => club.remove(), 600); }, 3000);
   });
 }
 
