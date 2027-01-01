@@ -2,7 +2,7 @@ import '@fontsource/bungee/latin.css';
 import '@fontsource-variable/bricolage-grotesque';
 import './style.css';
 import * as db from './db';
-import type { Category, Data, Status } from './db';
+import type { Category, Data, Debates, Status } from './db';
 import { fridays, label, today } from './dates';
 import { badgesSheet, fillBadges } from './badges';
 import { addSheet, classicsForm, itemForm, partyForm, placeForm, profileForm } from './forms';
@@ -14,6 +14,7 @@ import { crunch, pizzaBack, taps } from './sfx';
 import { cheers } from './beers';
 import { closeSheet, esc, fail, toast } from './ui';
 import { announce, pushOn, togglePush } from './push';
+import { argueForm, debateForm, debateList, vote } from './debates';
 import * as views from './views';
 
 const ME = 'vendredapp.me';
@@ -50,6 +51,27 @@ async function refresh(shown?: string): Promise<void> {
   if (JSON.stringify(loaded) !== shown) draw(loaded); // rien de neuf : pas de second dessin
 }
 
+const DEBATES = 'vendredapp.debates';
+let debates = recall<Debates>(DEBATES);
+
+/** Les débats ont leur propre chargement : le reste de l'app n'en dépend pas. */
+function drawDebates(loaded: Data, user: NonNullable<ReturnType<typeof me>>): void {
+  const paint = (list: string) => { app.innerHTML = views.debates(user, list); };
+  const known = debates && debateList(debates, loaded, user.id);
+  paint(known ?? '');
+  db.debates().then((fresh) => {
+    debates = fresh;
+    store(DEBATES, fresh);
+    const list = debateList(fresh, loaded, user.id);
+    if (route()[0] === 'debats' && list !== known) paint(list);
+  }).catch((error) => {
+    if (route()[0] !== 'debats') return;
+    // tables pas encore créées : on le dit clairement au lieu d'une page vide
+    if (/debate/.test(String(error.message))) paint('<p class="empty">Les débats ne sont pas encore activés.</p>');
+    else fail(error);
+  });
+}
+
 function draw(loaded: Data): void {
   const user = me();
   const [page] = route();
@@ -75,7 +97,7 @@ function draw(loaded: Data): void {
     app.innerHTML = views.party(loaded, user, current, tab, editing);
     if (decor) app.querySelector('.decor')?.replaceWith(decor);
     bounce(loaded, current.id);
-  } else if (page === 'debats') app.innerHTML = views.debates(user);
+  } else if (page === 'debats') drawDebates(loaded, user);
   else if (page === 'reglages') app.innerHTML = views.settings();
   else if (page === 'lieux') app.innerHTML = views.places(loaded, user);
   else if (page === 'archives') app.innerHTML = views.archives(loaded, user);
@@ -168,6 +190,12 @@ async function act(button: HTMLElement): Promise<void> {
     case 'chaos': return chaos();
     case 'badges': return badgesSheet();
     case 'classics': return classicsForm();
+    case 'new-debate': return debateForm(user!.id, refresh);
+    case 'edit-debate': return debateForm(user!.id, refresh, debates!.debates.find((d) => d.id === id));
+    case 'argue': return argueForm(debates!, user!.id, id!, refresh);
+    case 'vote':
+      await vote(debates!, user!.id, id!, Number(button.dataset.side) as 0 | 1);
+      return refresh();
     case 'create': return create(day!);
     case 'add': return addSheet(loaded, fridays(1)[0]!, create);
     case 'add-place': return placeForm(undefined, refresh);

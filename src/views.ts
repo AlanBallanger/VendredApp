@@ -86,8 +86,8 @@ export function home(data: Data, me: Profile): string {
     <a class="button debates" href="#/debats">${icon('debate')}Débats en cours</a></div>`;
 }
 
-export function debates(me: Profile): string {
-  return `${top(me, 'Débats en cours', true)}<p class="empty">Aucun débat en cours.</p>`;
+export function debates(me: Profile, list: string): string {
+  return `${top(me, 'Débats', true)}${list}`;
 }
 
 export function archives(data: Data, me: Profile): string {

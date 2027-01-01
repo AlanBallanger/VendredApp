@@ -20,6 +20,10 @@ export type Item = {
 };
 export type Data = { profiles: Profile[]; places: Place[]; parties: Party[]; rsvps: Rsvp[]; items: Item[] };
 
+export type Debate = { id: string; question: string; side_a: string; side_b: string; profile_id: string | null; closed: boolean };
+export type Vote = { debate_id: string; profile_id: string; side: 0 | 1; argument: string };
+export type Debates = { debates: Debate[]; votes: Vote[] };
+
 function unwrap<T>({ data, error }: { data: T; error: { message: string } | null }): T {
   if (error) throw new Error(error.message);
   return data;
@@ -39,7 +43,7 @@ export async function load(today: string, openId: string | undefined): Promise<D
   return { profiles, places, parties, rsvps, items };
 }
 
-type Table = 'profiles' | 'places' | 'parties' | 'items';
+type Table = 'profiles' | 'places' | 'parties' | 'items' | 'debates';
 
 export async function insert(table: Table, row: object): Promise<string> {
   return (unwrap(await client.from(table).insert(row).select('id').single()) as { id: string }).id;
@@ -55,6 +59,22 @@ export async function remove(table: Table, id: string): Promise<void> {
 
 export async function answer(row: Rsvp): Promise<void> {
   unwrap(await client.from('rsvps').upsert(row));
+}
+
+export async function debates(): Promise<Debates> {
+  const [list, votes] = await Promise.all([
+    client.from('debates').select().order('created_at', { ascending: false }).then(unwrap),
+    client.from('debate_votes').select().then(unwrap),
+  ]) as [Debate[], Vote[]];
+  return { debates: list, votes };
+}
+
+export async function vote(row: Vote): Promise<void> {
+  unwrap(await client.from('debate_votes').upsert(row));
+}
+
+export async function unvote(debate: string, profile: string): Promise<void> {
+  unwrap(await client.from('debate_votes').delete().eq('debate_id', debate).eq('profile_id', profile));
 }
 
 export async function rpc(name: string, args: object): Promise<void> {

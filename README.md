@@ -25,3 +25,7 @@ npm run dev
 ## Publier
 
 Chaque push sur `main` déploie sur GitHub Pages (Settings, Pages, Source « GitHub Actions »).
+
+## Débats
+
+Lancer une fois `supabase/debates.sql` dans Supabase (SQL Editor). Le script n'efface rien.
