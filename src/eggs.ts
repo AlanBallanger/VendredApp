@@ -166,7 +166,7 @@ function pizzaThrow(): void {
 
 // 4. téléphone face contre table : au retour, toutes les têtes dorment puis se réveillent en sursaut
 function nap(people: () => Profile[]): void {
-  let since = 0, asleep = false, busy = false;
+  let since = 0, busy = false;
   const heads = () => [...document.querySelectorAll<HTMLElement>('.avatar.bot')].flatMap((el) => {
     const who = people().find((p) => p.name === el.title);
     const bot = who && parseRobot(who.icon);
@@ -196,15 +196,16 @@ function nap(people: () => Profile[]): void {
       setTimeout(() => { for (const { el, before } of list) el.innerHTML = before; busy = false; }, 900);
     }, 2200);
   };
+  // le capteur ne prévient que quand le téléphone bouge : posé immobile il se tait (et l'écran peut s'éteindre).
+  // La durée se mesure donc au moment où on le reprend.
   addEventListener('deviceorientation', (e) => {
-    const down = Math.abs(e.beta ?? 0) > 155 && Math.abs(e.gamma ?? 90) < 30;
-    if (down) {
-      since ||= Date.now();
-      if (Date.now() - since > 1200) asleep = true;
-    } else if (Math.abs(e.beta ?? 180) < 110) {
+    if (e.beta === null) return;
+    const down = Math.abs(e.beta) > 150 && Math.abs(e.gamma ?? 90) < 35;
+    if (down) since ||= Date.now();
+    else if (since && Math.abs(e.beta) < 110 && !document.hidden) {
+      const long = Date.now() - since > 1200;
       since = 0;
-      if (asleep && !busy && !document.hidden) wake();
-      asleep = false;
+      if (long && !busy) wake();
     }
   });
 }
