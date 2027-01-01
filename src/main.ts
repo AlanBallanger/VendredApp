@@ -18,7 +18,11 @@ import * as views from './views';
 
 const ME = 'vendredapp.me';
 const app = document.querySelector<HTMLElement>('#app')!;
-let data: Data | undefined;
+// dernières données vues, gardées sur le téléphone : la page s'affiche tout de suite, le réseau passe après
+const recall = <T,>(key: string): T | undefined => { try { return JSON.parse(localStorage.getItem(key)!) ?? undefined; } catch { return undefined; } };
+const store = (key: string, value: unknown) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* stockage plein ou bloqué */ } };
+const CACHE = 'vendredapp.cache';
+let data = recall<Data>(CACHE);
 let turn = 0;
 let tab: views.Tab = 'infos';
 let editing = false;
@@ -27,13 +31,23 @@ const route = () => location.hash.replace(/^#\/?/, '').split('/');
 const me = () => data?.profiles.find((p) => p.id === localStorage.getItem(ME));
 const openParty = () => { const [page, id] = route(); return page === 's' ? data?.parties.find((p) => p.id === id) : undefined; };
 
-async function refresh(): Promise<void> {
+/** Dessine avec ce qu'on a déjà, si c'est suffisant pour cette page. Rend ce qui a été dessiné. */
+function preview(): string | undefined {
+  const [page] = route();
+  // une soirée inconnue ou passée : ses réponses et son menu ne sont pas en mémoire
+  if (!data || !me() || (page === 's' && !((openParty()?.day ?? '') >= today()))) return;
+  draw(data);
+  return JSON.stringify(data);
+}
+
+async function refresh(shown?: string): Promise<void> {
   const mine = ++turn;
   const [page, id] = route();
   const loaded = await db.load(today(), page === 's' ? id : undefined);
   if (mine !== turn) return;
   data = loaded;
-  draw(loaded);
+  store(CACHE, loaded);
+  if (JSON.stringify(loaded) !== shown) draw(loaded); // rien de neuf : pas de second dessin
 }
 
 function draw(loaded: Data): void {
@@ -42,11 +56,15 @@ function draw(loaded: Data): void {
   if (!user) app.innerHTML = views.profiles(loaded, user);
   else if (page === 'profil') {
     app.innerHTML = views.account(user);
-    db.stats(user.id).then((s) => {
+    const key = `vendredapp.stats.${user.id}`;
+    const show = (s: Awaited<ReturnType<typeof db.stats>>) => {
       const card = app.querySelector('.succes');
       if (card) fillBadges(card, s, loaded.parties);
       for (const [key, value] of Object.entries(s)) app.querySelector(`[data-stat="${key}"]`)?.replaceChildren(String(value));
-    }).catch(fail);
+    };
+    const known = recall<Awaited<ReturnType<typeof db.stats>>>(key);
+    if (known) show(known);
+    db.stats(user.id).then((s) => { store(key, s); show(s); }).catch(fail);
   }
   else if (page === 's') {
     const current = openParty();
@@ -224,12 +242,14 @@ function broken(error: unknown): void {
   app.innerHTML = `<p class="banner">Impossible de charger les soirées.</p><p class="empty">${esc(message)}</p>`;
 }
 
-const reload = () => { refresh().catch(broken); };
+const reload = (shown?: string) => { refresh(shown).catch(broken); };
 let pending = 0;
-db.watch(() => { clearTimeout(pending); pending = window.setTimeout(reload, 250); });
-addEventListener('hashchange', () => { editing = false; tab = 'infos'; closeSheet(); scrollTo(0, 0); reload(); });
+db.watch(() => { clearTimeout(pending); pending = window.setTimeout(() => reload(), 250); });
+addEventListener('hashchange', () => { editing = false; tab = 'infos'; closeSheet(); scrollTo(0, 0); reload(preview()); });
+// soirée supprimée : elle ne doit pas réapparaître depuis la mémoire
+addEventListener('removed', (e) => { if (data) data.parties = data.parties.filter((p) => p.id !== (e as CustomEvent<string>).detail); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) reload(); });
-reload();
+reload(preview());
 music();
 mariachis();
 taps();
