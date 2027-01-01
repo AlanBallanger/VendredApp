@@ -161,7 +161,6 @@ export function party(data: Data, me: Profile, current: Party, tab: Tab, editing
   const panels: Record<Tab, string> = {
     photos: shots,
     infos: `<section class="card ticket">
-        <span class="disco">${icon('party', 40)}</span>
         <header><h2>${placeHtml(data, current)}</h2></header>
         <hr class="tear">
         <ul class="facts">

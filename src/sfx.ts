@@ -207,3 +207,46 @@ export function shatter(): void {
     [0.5, 0.6, 0.68, 0.79, 0.86, 0.98, 1.1].forEach((at, i) => tone(at, 3200 + ((i * 977) % 2200), 3000, 0.09, 0.11 - i * 0.012));
   }).catch(() => {});
 }
+
+// bruitages des surprises cachées
+function play(run: () => void): void {
+  if (musicMuted()) return;
+  context ??= new AudioContext();
+  context.resume().then(run).catch(() => {});
+}
+
+export const disco = () => play(() => {
+  for (let i = 0; i < 40; i++) {
+    const at = i * 0.125;
+    if (i % 4 === 0) tone(at, 150, 45, 0.18, 0.3);
+    if (i % 4 === 2) noise(at, 0.06, 0.12, 8000, 6000);
+    const bass = [110, 110, 220, 110, 131, 131, 262, 147][i % 8]!;
+    tone(at, bass, bass, 0.09, 0.08, 'square');
+  }
+});
+
+export const sneeze = () => play(() => {
+  tone(0, 260, 480, 0.45, 0.14, 'sawtooth');
+  noise(0.55, 0.3, 0.4, 4000, 900);
+  tone(0.55, 620, 180, 0.22, 0.2, 'square');
+});
+
+export const splat = () => play(() => {
+  noise(0, 0.22, 0.45, 900, 150);
+  tone(0, 200, 50, 0.2, 0.35);
+  tone(0.9, 500, 120, 1.2, 0.05, 'sawtooth'); // le couinement de la glissade
+});
+
+export const snore = () => play(() => {
+  for (const at of [0, 1.1]) {
+    noise(at, 0.7, 0.16, 180, 320);
+    tone(at + 0.75, 500, 750, 0.25, 0.06);
+  }
+});
+
+export const startle = () => play(() => { tone(0, 400, 1200, 0.18, 0.22, 'square'); });
+
+export const cork = () => play(() => {
+  tone(0, 700, 180, 0.09, 0.3);
+  noise(0, 0.05, 0.25, 2500, 1200);
+});

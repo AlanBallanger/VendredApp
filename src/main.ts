@@ -7,6 +7,7 @@ import { fridays, label, today } from './dates';
 import { badgesSheet, fillBadges } from './badges';
 import { addSheet, classicsForm, itemForm, partyForm, placeForm, profileForm } from './forms';
 import { chaos } from './chaos';
+import { eggs } from './eggs';
 import { confetti, intro } from './intro';
 import { music, musicMuted, toggleMusic } from './music';
 import { mariachis } from './mariachi';
@@ -267,6 +268,7 @@ app.addEventListener('click', (e) => {
 });
 
 cheers(app);
+eggs(me, () => data?.profiles ?? []);
 
 app.addEventListener('click', (e) => {
   const pizza = (e.target as Element).closest<SVGElement>('.decor .pizza');

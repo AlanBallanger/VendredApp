@@ -177,7 +177,8 @@ export const withNickname = (icon: string, nick: string) => {
 };
 
 export function robot({ eyes, wears, mood = 'content', hair = HAIR }: Robot, head: string, size: number): string {
-  const face = MOODS[mood] ?? MOODS.content!;
+  // « dodo » n'est pas proposée dans l'éditeur : elle sert au réveil en sursaut
+  const face = mood === 'dodo' ? { mouth: 'M30 50a2.5 3 0 1 0 5 0a2.5 3 0 1 0-5 0Z', eyes: () => closed(EYE_X[0]) + closed(EYE_X[1]), lids: undefined, brows: '', extra: '' } : MOODS[mood] ?? MOODS.content!;
   const worn = (slots: Slot[]) => wears.map((k) => ACCESSORIES[k]!).filter((a) => slots.includes(a.slot)).map((a) => a.art).join('').split('%h').join(hair).split('%t').join(head);
   const back = wears.map((k) => ACCESSORIES[k]!.back ?? '').join('').split('%h').join(hair);
   // tête ronde à plat : ombre portée de l'app, croissant d'ombre et reflet par-dessus la couleur choisie
