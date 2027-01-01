@@ -54,9 +54,14 @@ export function pickPhotos(party: string, profile: string, done: () => void): vo
   input.click();
 }
 
-export function gallery(list: Photo[] | undefined): string {
+export function gallery(list: Photo[] | undefined, data: Data): string {
+  const shot = (p: Photo) => {
+    const who = data.profiles.find((x) => x.id === p.profile_id);
+    return `<button data-action="view-photo" data-id="${p.id}" aria-label="Voir la photo${who ? ` de ${esc(who.name)}` : ''}">
+      <img src="${esc(db.photoUrl(p.path, true))}" alt="" loading="lazy">${who ? avatar(who, 30) : ''}</button>`;
+  };
   return `<button class="primary add" data-action="add-photos">${icon('plus')}Ajouter des photos</button>
-    ${list?.length ? `<div class="shots">${list.map((p) => `<button data-action="view-photo" data-id="${p.id}" aria-label="Voir la photo"><img src="${esc(db.photoUrl(p.path, true))}" alt="" loading="lazy"></button>`).join('')}</div>`
+    ${list?.length ? `<div class="shots">${list.map(shot).join('')}</div>`
       : list ? '<p class="empty">Aucune photo pour le moment.</p>' : ''}`;
 }
 

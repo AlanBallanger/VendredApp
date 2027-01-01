@@ -64,8 +64,9 @@ function hero(data: Data, party: Party): string {
   return `<a class="hero${party.cancelled ? ' off' : ''}" href="#/s/${party.id}">
     ${party.cancelled ? '' : countdown(party.day)}
     <h2>${esc(heading(party))}</h2>
-    ${party.title ? `<p>${icon('calendar', 18)}${label(party.day)}</p>` : ''}
-    <p>${icon('pin', 18)}${party.cancelled ? 'Soirée annulée' : placeHtml(data, party)}${party.starts_at ? ` à ${hour(party.starts_at)}` : ''}</p>
+    ${party.title ? `<p>${icon('calendar', 18)}${label(party.day)}${party.starts_at ? ` à ${hour(party.starts_at)}` : ''}</p>`
+      : party.starts_at ? `<p>${icon('clock', 18)}${hour(party.starts_at)}</p>` : ''}
+    <p>${icon('pin', 18)}${party.cancelled ? 'Soirée annulée' : placeHtml(data, party)}</p>
     <div class="faces"><span class="pile">${coming.map((p) => `<i>${avatar(p, coming.length > 8 ? 46 : 54)}</i>`).join('')}</span><span class="total">${count(headcount(data, party.id))}</span></div>
     <span class="button primary">Voir la soirée${icon('next')}</span>
   </a>`;

@@ -118,7 +118,7 @@ function draw(loaded: Data): void {
     // la pizza et les bières restent les mêmes d'un dessin à l'autre : une animation en cours n'est pas coupée
     const decor = app.querySelector('.decor');
     decor?.querySelector('.pizza')?.classList.remove('chomp', 'back');
-    app.innerHTML = views.party(loaded, user, current, tab, editing, tab === 'photos' ? gallery(shots.get(current.id)) : '');
+    app.innerHTML = views.party(loaded, user, current, tab, editing, tab === 'photos' ? gallery(shots.get(current.id), loaded) : '');
     if (decor) app.querySelector('.decor')?.replaceWith(decor);
     bounce(loaded, current.id);
     // une seule demande par chargement des données, sinon le dessin et le chargement se relancent sans fin
